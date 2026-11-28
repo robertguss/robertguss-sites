@@ -1,0 +1,185 @@
+---
+import '@robertguss/shared/styles/tokens.css';
+import EcosystemNav from '@robertguss/shared/components/EcosystemNav.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+  canonicalPath?: string;
+}
+
+const {
+  title,
+  description = 'Data & systems engineer building open-source Rust data tools and verifiable AI-native runtimes: Keel, Dana, Mo, and Trusted TS.',
+  canonicalPath = '/',
+} = Astro.props;
+
+const canonicalUrl = new URL(canonicalPath, 'https://robertguss.com').toString();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0c0c0b" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" type="application/rss+xml" title="Robert Guss — Writing" href="/rss.xml" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:site" content="@_robguss" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="site-header">
+        <a class="brand" href="/">
+          <span class="prompt" aria-hidden="true">&gt; </span>robertguss<span class="cursor" aria-hidden="true">_</span>
+        </a>
+        <nav class="main-nav" aria-label="Primary navigation">
+          <a href="/#projects">Projects</a>
+          <a href="/blog">Blog</a>
+          <a href="/sponsors">Sponsors</a>
+          <a href="https://github.com/robertguss" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://x.com/_robguss" target="_blank" rel="noopener">X</a>
+        </nav>
+      </header>
+
+      <main id="main">
+        <slot />
+      </main>
+
+      <footer class="site-footer">
+        <EcosystemNav current="hub" />
+        <div class="footer-meta">
+          <span>© {new Date().getFullYear()} Robert Guss · Independent Open Source</span>
+          <div class="footer-links">
+            <a href="/rss.xml">RSS</a>
+            <a href="/llms.txt">llms.txt</a>
+            <a href="https://github.com/sponsors/robertguss" target="_blank" rel="noopener">GitHub Sponsors</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>
+
+<style is:global>
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background: var(--rg-bg);
+    color: var(--rg-text);
+    font-family: var(--rg-font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a {
+    color: var(--rg-accent);
+  }
+
+  a:hover {
+    opacity: 0.9;
+  }
+
+  code,
+  pre {
+    font-family: var(--rg-font-mono);
+  }
+
+  .shell {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 0 1.5rem 3.5rem;
+  }
+
+  .site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.35rem 0;
+    border-bottom: 1px solid var(--rg-border);
+    position: sticky;
+    top: 0;
+    background: rgba(12, 12, 11, 0.92);
+    backdrop-filter: blur(8px);
+    z-index: 20;
+  }
+
+  .brand {
+    font-family: var(--rg-font-mono);
+    font-weight: 700;
+    font-size: 1.05rem;
+    text-decoration: none;
+    color: var(--rg-text);
+    letter-spacing: -0.02em;
+  }
+
+  .brand .prompt,
+  .brand .cursor {
+    color: var(--rg-accent);
+  }
+
+  .main-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    font-size: 0.92rem;
+  }
+
+  .main-nav a {
+    color: var(--rg-muted);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .main-nav a:hover {
+    color: var(--rg-text);
+  }
+
+  .site-footer {
+    margin-top: 3rem;
+  }
+
+  .footer-meta {
+    margin-top: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.82rem;
+    color: var(--rg-dim);
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 1rem;
+  }
+
+  .footer-links a {
+    color: var(--rg-muted);
+    text-decoration: none;
+  }
+
+  .footer-links a:hover {
+    color: var(--rg-accent);
+  }
+</style>

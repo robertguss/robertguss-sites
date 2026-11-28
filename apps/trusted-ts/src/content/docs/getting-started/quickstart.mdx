@@ -1,0 +1,39 @@
+---
+title: Quickstart
+description: Build tts and tts-box, scaffold a verified project, test against Node parity, fuzz with tts sim, and generate Z3 proof certificates.
+---
+
+## Build `tts` & `tts-box`
+
+```sh
+npm ci
+cargo build --release --locked
+
+target/release/tts --help
+target/release/tts-box --help
+target/release/tts-box doctor
+target/release/tts-box status
+```
+
+## Scaffold, Check, Test, Fuzz & Formally Prove
+
+`tts-box init` scaffolds a 4-file verified project (`actor.ts`, `actor.test.ts`, `manifest.json`, and `README.md`) using `basic`, `webhook`, or `mcp` templates:
+
+```sh
+target/release/tts-box init /tmp/my-service --template=webhook
+target/release/tts check --json /tmp/my-service/actor.ts /tmp/my-service/actor.test.ts
+target/release/tts test --jobs=2 --compare-node /tmp/my-service/actor.test.ts
+target/release/tts sim --seeds=1..20 /tmp/my-service/manifest.json
+target/release/tts prove --jobs=2 --json --sarif=/tmp/my-service.sarif --cache=/tmp/my-prove-cache --cert=/tmp/my-service-cert.md /tmp/my-service/manifest.json
+```
+
+## Verify Corpus & Run Differential Tests
+
+```sh
+target/release/tts check corpus/*.ts
+target/release/tts sim --seeds=1..200 corpus/verified_escrow.ts
+target/release/tts prove --cert=/tmp/escrow-cert.md corpus/verified_escrow.ts
+
+node contract/smoke/run.mjs "target/release/tts run"
+node contract/compare.mjs corpus "target/release/tts run"
+```

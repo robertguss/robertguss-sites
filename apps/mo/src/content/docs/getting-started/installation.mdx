@@ -1,0 +1,47 @@
+---
+title: Installation
+description: Install Mo and its companion ecosystem binaries (arvo, modb, mobrowse, mosh) on macOS and Linux.
+---
+
+## Homebrew (Recommended on macOS & Linux)
+
+Install via `robertguss/homebrew-tap`:
+
+```sh
+brew tap robertguss/tap
+
+brew install mo
+brew install modb               # depends on mo
+brew install mobrowse           # depends on mo
+brew install arvo               # depends on mo, modb, and mobrowse
+brew install mosh               # depends on mo, modb, and arvo
+```
+
+Prebuilt release binaries install automatically on Apple Silicon macOS and `x86_64` Linux; Intel macOS, ARM Linux, and `--HEAD` builds compile cleanly from source.
+
+## Linux Without Homebrew
+
+On minimal Linux VMs (such as `exe.dev`), install `mo`, `modb`, `modb-mcp`, `mobrowse`, `mobrowse-viewer`, and `arvo` into `~/.local/bin` and `~/.local/share`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/robertguss/arvo/main/scripts/install.sh | sh
+```
+
+## `mise`
+
+```sh
+mise use -g github:robertguss/mo@latest
+```
+
+## Build from Source (`cargo`, Edition 2024)
+
+```sh
+git clone https://github.com/robertguss/mo
+cd mo
+cargo build --release --bin mo
+cargo install --path crates/mo-cli
+```
+
+## Editor Support
+
+Syntax highlighting, queries, and format-on-save extensions for **Zed** (Tree-sitter) and **Cursor / VS Code** (TextMate) live in `editors/` in the `mo` repository.

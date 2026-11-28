@@ -1,0 +1,492 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SponsorBanner from '@robertguss/shared/components/SponsorBanner.astro';
+import CopyCommand from '@robertguss/shared/components/CopyCommand.astro';
+import {
+  flagshipProjects,
+  moEcosystemItems,
+  alsoBuiltItems,
+} from '@robertguss/shared/data/projects';
+import githubStats from '@robertguss/shared/data/github-stats.json';
+
+const posts = (await getCollection('blog'))
+  .sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime())
+  .slice(0, 4);
+
+const repoMap = githubStats.repos as Record<
+  string,
+  { stars?: number; latestRelease?: string | null; visibility?: string }
+>;
+---
+
+<BaseLayout
+  title="Robert Guss — Open Source Data Tools & Verifiable Runtimes"
+  description="Robert Guss builds single-binary Rust data tools, privacy-preserving data languages, and verifiable AI-native runtimes: Keel Data Stack, Dana, Mo, and Trusted TS."
+  canonicalPath="/"
+>
+  <section class="hero">
+    <p class="eyebrow">@robertguss · Glenside, PA</p>
+    <h1>Single-binary Rust data tools &amp; verifiable AI-native runtimes.</h1>
+    <p class="lead">
+      I build open-source software designed for both humans (<strong>DX</strong>) and AI agents (<strong>AX</strong>):
+      the 18-tool <strong>Keel Data Stack</strong>, the <strong>Dana</strong> data language, the <strong>Mo</strong> programming
+      language &amp; ecosystem, and <strong>Trusted TS</strong>.
+    </p>
+    <div class="hero-actions">
+      <a class="btn-solid" href="#projects">Explore Projects ↓</a>
+      <a class="btn-outline" href="/sponsors">Sponsor this work →</a>
+      <a class="btn-outline" href="https://github.com/sponsors/robertguss" target="_blank" rel="noopener">
+        GitHub Sponsors ↗
+      </a>
+    </div>
+  </section>
+
+  <section class="numbers" aria-label="Open source by the numbers">
+    <div class="num-card">
+      <div class="num-val">{githubStats.profile.publicSourceRepos}+</div>
+      <div class="num-label">Public source repositories</div>
+    </div>
+    <div class="num-card">
+      <div class="num-val">{githubStats.profile.totalStars}+</div>
+      <div class="num-label">Stars across GitHub repos</div>
+    </div>
+    <div class="num-card">
+      <div class="num-val">18</div>
+      <div class="num-label">Keel single-binary Rust CLIs</div>
+    </div>
+    <div class="num-card">
+      <div class="num-val">4</div>
+      <div class="num-label">Flagship open-source ecosystems</div>
+    </div>
+  </section>
+
+  <section id="projects" class="section">
+    <div class="section-head">
+      <h2>Flagship Projects</h2>
+      <p>Four focused systems sharing a commitment to zero-bloat single binaries, explicit capabilities, and verifiable behavior.</p>
+    </div>
+
+    <div class="flagship-grid">
+      {flagshipProjects.map((project) => {
+        const stats = repoMap[project.repo] || {};
+        const releaseTag = stats.latestRelease || project.versionBadge;
+        return (
+          <article class="project-card" style={`--card-accent: ${project.accent};`}>
+            <div class="card-accent-bar" aria-hidden="true" />
+            <div class="card-top">
+              <div>
+                <h3>{project.name}</h3>
+                <p class="card-tagline">{project.tagline}</p>
+              </div>
+              <div class="card-badges">
+                {releaseTag && <span class="badge-mono">{releaseTag}</span>}
+                {project.earlyAccess && <span class="badge-early">Private Preview → Opening Soon</span>}
+              </div>
+            </div>
+
+            <p class="card-summary">{project.summary}</p>
+
+            <ul class="card-highlights">
+              {project.highlights.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+
+            <CopyCommand command={project.installCmd} />
+
+            <div class="card-links">
+              <a class="link-primary" href={project.siteUrl}>Docs &amp; Site ↗</a>
+              <a class="link-muted" href={project.githubUrl} target="_blank" rel="noopener">
+                GitHub ↗
+              </a>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Inside the Mo Ecosystem</h2>
+      <p>Full-stack web frameworks, embedded CoW storage, browser engines, and agent harnesses built directly in Mo.</p>
+    </div>
+    <div class="eco-grid">
+      {moEcosystemItems.map((item) => (
+        <article class="eco-card">
+          <div class="eco-head">
+            <h3>{item.name}</h3>
+            <span class="eco-role">{item.role}</span>
+          </div>
+          <p>{item.description}</p>
+          <div class="eco-links">
+            <a href={item.url}>Docs ↗</a>
+            <a href={item.githubUrl} target="_blank" rel="noopener">GitHub ↗</a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>Also Built</h2>
+      <p>Earlier themes, AI workflow toolkits, developer gates, and digital humanities tools.</p>
+    </div>
+    <div class="also-grid">
+      {alsoBuiltItems.map((item) => {
+        const stars = repoMap[item.repo]?.stars ?? 0;
+        return (
+          <a class="also-card" href={item.url} target="_blank" rel="noopener">
+            <div class="also-top">
+              <strong>{item.name}</strong>
+              <span class="also-meta">
+                {item.category}{stars > 0 ? ` · ★ ${stars}` : ''}
+              </span>
+            </div>
+            <p>{item.description}</p>
+          </a>
+        );
+      })}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head row-head">
+      <div>
+        <h2>Latest Writing</h2>
+        <p>Architecture deep dives, benchmarks, and sustainability notes.</p>
+      </div>
+      <a class="all-link" href="/blog">All posts →</a>
+    </div>
+    <div class="post-list">
+      {posts.map((post) => (
+        <a class="post-item" href={`/blog/${post.id}/`}>
+          <div class="post-meta">
+            <time datetime={post.data.pubDate.toISOString()}>
+              {post.data.pubDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
+            </time>
+            <span>· {post.data.readTime}</span>
+          </div>
+          <h3>{post.data.title}</h3>
+          <p>{post.data.description}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <SponsorBanner />
+</BaseLayout>
+
+<style>
+  .hero {
+    padding: 3.25rem 0 2.25rem;
+  }
+  .eyebrow {
+    font-family: var(--rg-font-mono);
+    font-size: 0.82rem;
+    color: var(--rg-accent);
+    margin: 0 0 0.75rem;
+  }
+  .hero h1 {
+    margin: 0;
+    font-size: clamp(2rem, 4.2vw, 3rem);
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    max-width: 19ch;
+  }
+  .lead {
+    margin: 1.15rem 0 0;
+    max-width: 66ch;
+    color: var(--rg-muted);
+    font-size: 1.08rem;
+  }
+  .hero-actions {
+    margin-top: 1.6rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .btn-solid,
+  .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.6rem 1.05rem;
+    border-radius: 8px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .btn-solid {
+    background: var(--rg-accent);
+    color: #0c0c0b;
+  }
+  .btn-outline {
+    border: 1px solid var(--rg-border-strong);
+    color: var(--rg-text);
+  }
+  .numbers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 0.85rem;
+    margin: 0.5rem 0 2.5rem;
+  }
+  .num-card {
+    background: var(--rg-surface);
+    border: 1px solid var(--rg-border);
+    border-radius: var(--rg-radius);
+    padding: 1rem 1.1rem;
+  }
+  .num-val {
+    font-family: var(--rg-font-mono);
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--rg-text);
+    line-height: 1.15;
+  }
+  .num-label {
+    margin-top: 0.25rem;
+    font-size: 0.82rem;
+    color: var(--rg-muted);
+  }
+  .section {
+    margin-top: 3rem;
+  }
+  .section-head h2 {
+    margin: 0;
+    font-size: 1.4rem;
+    letter-spacing: -0.02em;
+  }
+  .section-head p {
+    margin: 0.3rem 0 0;
+    color: var(--rg-muted);
+    font-size: 0.94rem;
+  }
+  .row-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+  }
+  .all-link {
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .flagship-grid {
+    margin-top: 1.25rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1.15rem;
+  }
+  .project-card {
+    position: relative;
+    overflow: hidden;
+    background: var(--rg-surface);
+    border: 1px solid var(--rg-border);
+    border-radius: var(--rg-radius);
+    padding: 1.25rem 1.3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .card-accent-bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--card-accent, var(--rg-accent));
+  }
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  .project-card h3 {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+  .card-tagline {
+    margin: 0.25rem 0 0;
+    font-size: 0.88rem;
+    color: var(--card-accent, var(--rg-accent));
+    font-weight: 500;
+  }
+  .card-badges {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.3rem;
+    flex-shrink: 0;
+  }
+  .badge-mono {
+    font-family: var(--rg-font-mono);
+    font-size: 0.74rem;
+    padding: 0.18rem 0.5rem;
+    border-radius: 6px;
+    border: 1px solid var(--rg-border-strong);
+    background: var(--rg-surface-2);
+    color: var(--rg-text);
+  }
+  .badge-early {
+    font-family: var(--rg-font-mono);
+    font-size: 0.7rem;
+    padding: 0.15rem 0.45rem;
+    border-radius: 6px;
+    background: rgba(167, 139, 250, 0.12);
+    border: 1px solid rgba(167, 139, 250, 0.35);
+    color: #c4b5fd;
+  }
+  .card-summary {
+    margin: 0;
+    font-size: 0.91rem;
+    color: var(--rg-muted);
+  }
+  .card-highlights {
+    margin: 0;
+    padding-left: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.85rem;
+    color: var(--rg-text);
+  }
+  .card-links {
+    margin-top: auto;
+    padding-top: 0.4rem;
+    display: flex;
+    gap: 1rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+  }
+  .link-primary {
+    color: var(--card-accent, var(--rg-accent));
+    text-decoration: none;
+  }
+  .link-muted {
+    color: var(--rg-muted);
+    text-decoration: none;
+  }
+  .eco-grid {
+    margin-top: 1.15rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0.9rem;
+  }
+  .eco-card {
+    background: var(--rg-surface);
+    border: 1px solid var(--rg-border);
+    border-radius: var(--rg-radius);
+    padding: 1rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+  .eco-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+  .eco-card h3 {
+    margin: 0;
+    font-size: 1rem;
+  }
+  .eco-role {
+    font-family: var(--rg-font-mono);
+    font-size: 0.72rem;
+    color: var(--rg-mo);
+  }
+  .eco-card p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--rg-muted);
+  }
+  .eco-links {
+    margin-top: auto;
+    display: flex;
+    gap: 0.9rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+  .eco-links a {
+    text-decoration: none;
+    color: var(--rg-text);
+  }
+  .eco-links a:hover {
+    color: var(--rg-mo);
+  }
+  .also-grid {
+    margin-top: 1.15rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0.85rem;
+  }
+  .also-card {
+    text-decoration: none;
+    color: inherit;
+    background: var(--rg-surface);
+    border: 1px solid var(--rg-border);
+    border-radius: var(--rg-radius);
+    padding: 0.95rem 1.05rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .also-card:hover {
+    border-color: var(--rg-border-strong);
+  }
+  .also-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    align-items: baseline;
+  }
+  .also-meta {
+    font-family: var(--rg-font-mono);
+    font-size: 0.72rem;
+    color: var(--rg-accent);
+  }
+  .also-card p {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--rg-muted);
+  }
+  .post-list {
+    margin-top: 1.1rem;
+    display: grid;
+    gap: 0.85rem;
+  }
+  .post-item {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    background: var(--rg-surface);
+    border: 1px solid var(--rg-border);
+    border-radius: var(--rg-radius);
+    padding: 1rem 1.15rem;
+  }
+  .post-item:hover {
+    border-color: var(--rg-accent-border);
+  }
+  .post-meta {
+    font-family: var(--rg-font-mono);
+    font-size: 0.76rem;
+    color: var(--rg-muted);
+    display: flex;
+    gap: 0.45rem;
+  }
+  .post-item h3 {
+    margin: 0.3rem 0 0.25rem;
+    font-size: 1.08rem;
+  }
+  .post-item p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--rg-muted);
+  }
+</style>

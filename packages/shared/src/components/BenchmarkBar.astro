@@ -1,0 +1,127 @@
+---
+export interface BenchmarkEntry {
+  label: string;
+  value: number;
+  display: string;
+  highlight?: boolean;
+  note?: string;
+}
+
+interface Props {
+  title: string;
+  subtitle?: string;
+  unit?: string;
+  lowerIsBetter?: boolean;
+  entries: BenchmarkEntry[];
+}
+
+const { title, subtitle, lowerIsBetter = true, entries } = Astro.props;
+const maxVal = Math.max(...entries.map((e) => e.value), 1);
+---
+
+<figure class="rg-bench">
+  <figcaption class="rg-bench-head">
+    <div>
+      <strong class="rg-bench-title">{title}</strong>
+      {subtitle && <p class="rg-bench-sub">{subtitle}</p>}
+    </div>
+    <span class="rg-bench-dir">{lowerIsBetter ? 'Lower is better' : 'Higher is better'}</span>
+  </figcaption>
+  <div class="rg-bench-rows">
+    {entries.map((entry) => {
+      const pct = Math.max(4, Math.min(100, Math.round((entry.value / maxVal) * 100)));
+      return (
+        <div class:list={['rg-bench-row', { 'is-highlight': entry.highlight }]}>
+          <div class="rg-bench-meta">
+            <span class="rg-bench-label">{entry.label}</span>
+            <span class="rg-bench-val">
+              {entry.display}
+              {entry.note && <span class="rg-bench-note"> · {entry.note}</span>}
+            </span>
+          </div>
+          <div class="rg-bench-track" aria-hidden="true">
+            <div class="rg-bench-fill" style={`width: ${pct}%`} />
+          </div>
+        </div>
+      );
+    })}
+  </div>
+</figure>
+
+<style>
+  .rg-bench {
+    margin: 1.25rem 0;
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--rg-border, #262624);
+    border-radius: var(--rg-radius, 10px);
+    background: var(--rg-surface, #141413);
+  }
+  .rg-bench-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    margin-bottom: 0.85rem;
+  }
+  .rg-bench-title {
+    font-size: 0.96rem;
+    color: var(--rg-text, #f5f5f4);
+  }
+  .rg-bench-sub {
+    margin: 0.2rem 0 0;
+    font-size: 0.8rem;
+    color: var(--rg-muted, #a1a1aa);
+  }
+  .rg-bench-dir {
+    font-family: var(--rg-font-mono, monospace);
+    font-size: 0.72rem;
+    color: var(--rg-dim, #71717a);
+  }
+  .rg-bench-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .rg-bench-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.28rem;
+  }
+  .rg-bench-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.84rem;
+  }
+  .rg-bench-label {
+    font-weight: 500;
+  }
+  .rg-bench-row.is-highlight .rg-bench-label,
+  .rg-bench-row.is-highlight .rg-bench-val {
+    color: var(--rg-accent, #f59e0b);
+    font-weight: 700;
+  }
+  .rg-bench-val {
+    font-family: var(--rg-font-mono, monospace);
+    font-size: 0.8rem;
+  }
+  .rg-bench-note {
+    color: var(--rg-muted, #a1a1aa);
+    font-weight: 400;
+  }
+  .rg-bench-track {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--rg-surface-2, #1b1b19);
+    overflow: hidden;
+  }
+  .rg-bench-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--rg-dim, #71717a);
+  }
+  .rg-bench-row.is-highlight .rg-bench-fill {
+    background: var(--rg-accent, #f59e0b);
+  }
+</style>

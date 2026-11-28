@@ -1,0 +1,46 @@
+---
+import { keelTools, type KeelCategory } from '@robertguss/shared/data/keel-tools';
+
+interface Props {
+  category?: KeelCategory;
+}
+
+const { category } = Astro.props;
+const categories: KeelCategory[] = category
+  ? [category]
+  : ['Ingest & Migrate', 'Quality, Audit & Privacy', 'ML & Local NLP', 'Orchestration'];
+---
+
+{categories.map((cat) => {
+  const items = keelTools.filter((t) => t.category === cat);
+  return (
+    <section class="keel-cat">
+      {!category && <h3>{cat} ({items.length})</h3>}
+      <div class="rg-grid">
+        {items.map((tool) => (
+          <article class="rg-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+              <h4><code>{tool.name}</code></h4>
+              <span class="rg-pill">#{tool.index}</span>
+            </div>
+            <p>{tool.summary}</p>
+            <p style="font-size:0.8rem;">
+              <strong>Replaces:</strong> {tool.replaces}
+            </p>
+            <p style="font-size:0.78rem;">
+              <strong>Commands:</strong>{' '}
+              {tool.commands.map((c, idx) => (
+                <>
+                  <code>{c}</code>{idx < tool.commands.length - 1 ? ', ' : ''}
+                </>
+              ))}
+            </p>
+            <a href={tool.repoUrl} target="_blank" rel="noopener" style="margin-top:auto;font-size:0.84rem;font-weight:600;">
+              GitHub ↗
+            </a>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+})}

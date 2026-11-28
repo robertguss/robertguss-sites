@@ -1,0 +1,101 @@
+---
+title: Keel Data Stack
+description: 18 single-binary Rust CLIs for modern data engineering, proof-carrying SQL auditing, FERPA/PII scrubbing, and zero-Python ML (DX + AX).
+template: splash
+hero:
+  tagline: An 18-tool suite of single-binary Rust CLIs for modern data engineering, SQL auditing, FERPA/PII scrubbing, spreadsheets, and zero-Python ML — built for both Humans (DX) and AI Agents (AX).
+  actions:
+    - text: Install Keel Stack
+      link: /getting-started/installation/
+      icon: right-arrow
+    - text: View 18 Tools ↓
+      link: '#tool-catalog'
+      variant: secondary
+    - text: Sponsor this work
+      link: https://robertguss.com/sponsors
+      variant: minimal
+      icon: external
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+import ToolCatalog from '../../components/ToolCatalog.astro';
+
+<div class="rg-stat-row">
+  <div class="rg-stat">
+    <div class="rg-stat-value">18 CLIs</div>
+    <div class="rg-stat-label">Single-binary Rust tools under one contract</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">0 JVM / Lisp</div>
+    <div class="rg-stat-label">Replaces pgloader, SchemaSpy, sqlite-utils &amp; more</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">DX + AX</div>
+    <div class="rg-stat-label">--format auto|human|agent|json across all 18 tools</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">18 SKILL.md</div>
+    <div class="rg-stat-label">Every binary embeds its own &lt;tool&gt; skill installer</div>
+  </div>
+</div>
+
+## Quick Install
+
+<Tabs>
+  <TabItem label="Prebuilt Wheels (uv — no Rust required)">
+    ```sh
+    git clone https://github.com/robertguss/keel-stack
+    cd keel-stack
+    ./scripts/install.sh --method wheel
+    ```
+  </TabItem>
+  <TabItem label="Build from Source (Cargo)">
+    ```sh
+    git clone https://github.com/robertguss/keel-stack
+    cd keel-stack
+    ./scripts/install.sh --method cargo
+    ```
+  </TabItem>
+  <TabItem label="Subset + Doctor">
+    ```sh
+    ./scripts/install.sh --method cargo --tools statkeel,mapkeel,maskkeel,sheetkeel,pgkeel,litekeel
+    ./scripts/install.sh --doctor
+    ```
+  </TabItem>
+  <TabItem label="Install All 18 Agent Skills">
+    ```sh
+    ./scripts/install-skills.sh /path/to/your-repo/.agents/skills
+    ```
+  </TabItem>
+</Tabs>
+
+## Why Teams Replace Tool Sprawl with Keel
+
+Most SQL and analytics environments glue together Common Lisp (`pgloader`), Java + Graphviz (`SchemaSpy`), Python ETL trees (`sqlite-utils`, `ydata-profiling`, `openpyxl`, `datacontract-cli`), and ad-hoc ML scripts—each with different exit codes, logging conventions, and brittle dependency chains.
+
+Keel gives you **one consistent, zero-runtime-bloat binary per job**, engineered for both terminal ergonomics and AI agent reliability:
+
+1. **Dual-mode output (`--format auto|human|agent|json`)** — colorized TTY tables for humans; token-budgeted, zero-ANSI structured output when piped or driven by an agent.
+2. **Strict `stdout` / `stderr` separation** — payloads only on `stdout`; progress and write notices only on `stderr`.
+3. **Actionable error envelopes (`E_*`)** — stable error codes, bounded sample rows, `fix_hint`, and `retryable` flags.
+4. **Zero interactivity & clean exit codes** — never hangs on `[y/N]`; `0` clean, `1` data/audit/drift failure, `2` I/O/config error.
+
+## Architecture Flow
+
+```text
+Sources (REST APIs · Canvas Data 2 · CSV / JSONL / Parquet / Excel · SQLite / MySQL)
+   │
+   ├─► Ingest & Migrate ──► fetchkeel · dapkeel · sheetkeel · loadkeel · pgkeel · litekeel
+   │
+   ├─► Storage ───────────► PostgreSQL · SQLite + FTS5
+   │
+   ├─► Quality & Privacy ─► datakeel · sqlkeel · auditkeel · mapkeel · statkeel · maskkeel
+   │
+   └─► ML & Local NLP ────► feakeel · scorekeel · driftkeel · evalkeel · textkeel
+                              ▲
+         runkeel (Zero-daemon parallel DAG orchestrator)
+```
+
+<h2 id="tool-catalog">Complete 18-Tool Catalog</h2>
+
+<ToolCatalog />

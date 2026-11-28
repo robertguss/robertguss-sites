@@ -1,0 +1,52 @@
+---
+title: Installation
+description: Install all 18 Keel Data Stack binaries via prebuilt GitHub Release wheels or Cargo, verify with --doctor, and install agent SKILL.md files.
+---
+
+Every tool in the Keel Data Stack ships as a standalone Rust binary and as prebuilt cross-platform Python wheels on GitHub Releases. You can install all 18 tools at once or pick a focused subset.
+
+## Option 1: Prebuilt Wheels via `uv` (Fastest, No Rust Compiler Needed)
+
+```sh
+git clone https://github.com/robertguss/keel-stack
+cd keel-stack
+./scripts/install.sh --method wheel
+```
+
+`install.sh --method wheel` queries the latest GitHub Release for each Keel repository (`linux-x86_64`, `linux-aarch64`, `macos-arm64`, or `macos-x86_64`) via `gh` and installs the matching binary wheel via `uv tool install --force`.
+
+## Option 2: Build from Source with Cargo
+
+```sh
+git clone https://github.com/robertguss/keel-stack
+cd keel-stack
+./scripts/install.sh --method cargo
+```
+
+## Installing a Focused Subset
+
+Pass `--tools` with a comma-separated list of any of the 18 tools:
+
+```sh
+./scripts/install.sh --method cargo --tools statkeel,mapkeel,maskkeel,sheetkeel,pgkeel,litekeel
+```
+
+Verify that every selected binary is on `$PATH` and print versions with `--doctor`:
+
+```sh
+./scripts/install.sh --doctor
+```
+
+## Installing All 18 Bundled Agent `SKILL.md` Files
+
+Every Keel binary embeds its own `SKILL.md` tuned to that exact binary's flags, exit codes, and error envelopes. Install all available skills into any project's `.agents/skills` directory (compatible with Claude Code, Codex, Cursor, and Antigravity):
+
+```sh
+./scripts/install-skills.sh /path/to/your-repo/.agents/skills
+```
+
+Or extract the skill for a single tool directly:
+
+```sh
+statkeel skill --install .agents/skills
+```

@@ -1,0 +1,24 @@
+---
+title: Quickstart
+description: Check, run, test, format, and package Mo programs and Arvo web apps from the CLI.
+---
+
+Try the embedded guides, sample programs, and full-stack Arvo starter right after building or installing `mo`:
+
+```sh
+mo --version
+mo guide                     # embedded build guide
+mo guide --reference         # embedded Language Reference
+mo run examples/greet.mo Ada
+mo test examples/account.mo
+mo test examples/arvo-starter/main.mo
+```
+
+## Package Any Mo CLI as Verified Bytecode (`mo install`)
+
+Compile a `.mo` program into verified `MOBC` v0.3 bytecode and place an executable launcher on `~/.local/bin`:
+
+```sh
+mo install tools/moloc/main.mo
+moloc --help
+```

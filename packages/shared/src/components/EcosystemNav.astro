@@ -1,0 +1,69 @@
+---
+interface Props {
+  current?: 'hub' | 'keel' | 'dana' | 'mo' | 'trusted-ts';
+}
+
+const { current } = Astro.props;
+
+const links = [
+  { id: 'hub', label: 'robertguss.com', href: 'https://robertguss.com' },
+  { id: 'keel', label: 'Keel Stack', href: 'https://keel.robertguss.com' },
+  { id: 'dana', label: 'Dana', href: 'https://dana.robertguss.com' },
+  { id: 'mo', label: 'Mo', href: 'https://mo.robertguss.com' },
+  { id: 'trusted-ts', label: 'Trusted TS', href: 'https://trusted-ts.robertguss.com' },
+  { id: 'sponsors', label: 'Sponsors', href: 'https://robertguss.com/sponsors' },
+  { id: 'github', label: 'GitHub', href: 'https://github.com/robertguss', external: true },
+  { id: 'x', label: 'X', href: 'https://x.com/_robguss', external: true },
+] as const;
+---
+
+<nav class="rg-eco-nav" aria-label="Robert Guss Open Source Ecosystem">
+  <span class="rg-eco-prefix">&gt; ecosystem</span>
+  <div class="rg-eco-links">
+    {links.map((link) => (
+      <a
+        href={link.href}
+        class:list={['rg-eco-link', { 'is-active': current === link.id }]}
+        target={'external' in link && link.external ? '_blank' : undefined}
+        rel={'external' in link && link.external ? 'noopener' : undefined}
+      >
+        {link.label}
+      </a>
+    ))}
+  </div>
+</nav>
+
+<style>
+  .rg-eco-nav {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rg-border, #262624);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.82rem;
+    color: var(--rg-muted, #a1a1aa);
+  }
+  .rg-eco-prefix {
+    font-family: var(--rg-font-mono, monospace);
+    color: var(--rg-dim, #71717a);
+  }
+  .rg-eco-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+  }
+  .rg-eco-link {
+    color: inherit;
+    text-decoration: none;
+  }
+  .rg-eco-link:hover,
+  .rg-eco-link.is-active {
+    color: var(--rg-accent, #f59e0b);
+  }
+  .rg-eco-link.is-active {
+    font-weight: 600;
+  }
+</style>

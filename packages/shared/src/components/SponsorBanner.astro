@@ -1,0 +1,155 @@
+---
+import { activeSponsors, sponsorUrls } from '../data/sponsors';
+
+interface Props {
+  projectName?: string;
+}
+
+const { projectName } = Astro.props;
+---
+
+<aside class="rg-sponsor-banner" aria-label="Open Source Sponsorship">
+  <div class="rg-sponsor-top">
+    <div>
+      <p class="rg-sponsor-eyebrow">
+        Independent Open Source · No Investors · No Paywalled Features
+      </p>
+      <h3 class="rg-sponsor-heading">
+        {projectName
+          ? `${projectName} is free and open source thanks to sponsors.`
+          : '100% open source and funded by community & corporate sponsors.'}
+      </h3>
+    </div>
+    <div class="rg-sponsor-actions">
+      <a class="rg-btn-primary" href={sponsorUrls.sponsorsPage}>
+        Become a Sponsor →
+      </a>
+      <a class="rg-btn-ghost" href={sponsorUrls.githubSponsors} target="_blank" rel="noopener">
+        GitHub Sponsors ↗
+      </a>
+    </div>
+  </div>
+
+  {activeSponsors.length > 0 ? (
+    <div class="rg-sponsor-logos">
+      {activeSponsors.map((s) => (
+        <a class="rg-sponsor-chip" href={s.url} target="_blank" rel="noopener">
+          <span class="rg-sponsor-tier">{s.tier}</span>
+          <strong>{s.name}</strong>
+          <span class="rg-sponsor-tag">{s.tagline}</span>
+        </a>
+      ))}
+    </div>
+  ) : (
+    <div class="rg-sponsor-slots">
+      <a class="rg-sponsor-slot" href={sponsorUrls.sponsorsPage}>
+        <span class="rg-slot-label">Founding Premier Slot · $3,000/mo</span>
+        <span class="rg-slot-sub">Featured across robertguss.com, all 4 docs sites &amp; flagship READMEs</span>
+      </a>
+      <a class="rg-sponsor-slot" href={sponsorUrls.sponsorsPage}>
+        <span class="rg-slot-label">Partner Slot · $1,500/mo</span>
+        <span class="rg-slot-sub">Prominent logo on docs landing pages &amp; footers + quarterly sync</span>
+      </a>
+      <a class="rg-sponsor-slot" href={sponsorUrls.sponsorsPage}>
+        <span class="rg-slot-label">Backer Slot · $500/mo</span>
+        <span class="rg-slot-sub">Logo on robertguss.com/sponsors &amp; docs footers via Invoice / ACH</span>
+      </a>
+    </div>
+  )}
+</aside>
+
+<style>
+  .rg-sponsor-banner {
+    margin-top: 2.5rem;
+    padding: 1.25rem 1.35rem;
+    border: 1px solid var(--rg-border, #262624);
+    border-radius: var(--rg-radius, 10px);
+    background: var(--rg-surface, #141413);
+    color: var(--rg-text, #f5f5f4);
+  }
+  .rg-sponsor-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+  }
+  .rg-sponsor-eyebrow {
+    margin: 0 0 0.25rem 0;
+    font-family: var(--rg-font-mono, monospace);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--rg-accent, #f59e0b);
+  }
+  .rg-sponsor-heading {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+  .rg-sponsor-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .rg-btn-primary,
+  .rg-btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.45rem 0.85rem;
+    border-radius: 7px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: opacity 0.15s ease, border-color 0.15s ease;
+  }
+  .rg-btn-primary {
+    background: var(--rg-accent, #f59e0b);
+    color: #0c0c0b;
+  }
+  .rg-btn-ghost {
+    border: 1px solid var(--rg-border-strong, #3a3a36);
+    color: inherit;
+    background: transparent;
+  }
+  .rg-btn-primary:hover,
+  .rg-btn-ghost:hover {
+    opacity: 0.88;
+  }
+  .rg-sponsor-slots,
+  .rg-sponsor-logos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+  .rg-sponsor-slot,
+  .rg-sponsor-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 8px;
+    border: 1px dashed var(--rg-border-strong, #3a3a36);
+    text-decoration: none;
+    color: inherit;
+    background: rgba(255, 255, 255, 0.015);
+  }
+  .rg-sponsor-slot:hover,
+  .rg-sponsor-chip:hover {
+    border-color: var(--rg-accent, #f59e0b);
+  }
+  .rg-slot-label,
+  .rg-sponsor-tier {
+    font-family: var(--rg-font-mono, monospace);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--rg-accent, #f59e0b);
+  }
+  .rg-slot-sub,
+  .rg-sponsor-tag {
+    font-size: 0.78rem;
+    color: var(--rg-muted, #a1a1aa);
+    line-height: 1.35;
+  }
+</style>

@@ -1,0 +1,27 @@
+---
+title: Analytics, Stats & Reports
+description: Columnar statistics, table profiling, reshaping, SVG/terminal charts, self-contained HTML5 reports, and safe REPL exploration.
+---
+
+Dana ships batteries-included statistics and reporting primitives with zero third-party packages:
+
+## Built-in Statistics (`use Stats`)
+
+- `table.profile()` — fast columnar summary statistics, nulls, cardinality, and quantile snapshots
+- `Stats.corr` & `Stats.linear_regression` — Pearson correlation and OLS slope/intercept/R² directly on `VmTable` columns
+- Welch `t_test`, `chi_square`, and `outliers`
+- `pivot_longer`, `pivot_wider`, and `crosstab`
+
+## Standalone SVG & HTML5 Reports
+
+Generate terminal charts or self-contained HTML5/Markdown reports with embedded inline `<svg>` scatter plots, OLS trendlines, and zone summaries—still protected by Dana's compile-time sensitivity gates so no tagged `[pii]`/`[ferpa]` column can enter a public report unredacted.
+
+## Safe Read-Only REPL (`dana repl`)
+
+Explore tables interactively without mutating production databases or printing raw sensitive columns:
+
+```sh
+dana repl --db Seminary=sqlite:///path/to/seminary.db
+```
+
+`untyped` exploration supports fast iterative checks while keeping sensitive columns redacted by default.

@@ -1,0 +1,323 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+  activeSponsors,
+  corporateTiers,
+  individualTiers,
+  sponsorUrls,
+} from '@robertguss/shared/data/sponsors';
+---
+
+<BaseLayout
+  title="Sponsors — Robert Guss"
+  description="Sponsor independent, zero-investor open-source Rust data tools, privacy-preserving data languages, and verifiable runtimes."
+  canonicalPath="/sponsors"
+>
+  <section class="sp-hero">
+    <p class="eyebrow">Independent Open Source · MIT / Apache-2.0</p>
+    <h1>Sponsor open-source Rust data tools &amp; verifiable runtimes.</h1>
+    <p class="lead">
+      Every tool in the <strong>Keel Data Stack</strong>, <strong>Dana</strong>, <strong>Mo</strong>, and{' '}
+      <strong>Trusted TS</strong> is free, open source, and built without venture capital or paywalled enterprise
+      feature gates. Sponsorships fund full-time maintenance, reproducible benchmarks, formal proofs, prebuilt binary
+      releases, and clear documentation.
+    </p>
+    <div class="hero-actions">
+      <a class="btn-solid" href={sponsorUrls.githubSponsors} target="_blank" rel="noopener">
+        Sponsor on GitHub ↗
+      </a>
+      <a
+        class="btn-outline"
+        href={`mailto:${sponsorUrls.contactEmail}?subject=Corporate%20Open%20Source%20Sponsorship`}
+      >
+        Invoice / ACH Inquiry ↗
+      </a>
+    </div>
+  </section>
+
+  <section class="sp-section">
+    <h2>Active Corporate Sponsors</h2>
+    {activeSponsors.length > 0 ? (
+      <div class="active-grid">
+        {activeSponsors.map((s) => (
+          <a class="active-card" href={s.url} target="_blank" rel="noopener">
+            <span class="tier-pill">{s.tier}</span>
+            <h3>{s.name}</h3>
+            <p>{s.tagline}</p>
+          </a>
+        ))}
+      </div>
+    ) : (
+      <div class="founding-box">
+        <p class="founding-title">Founding sponsor slots are currently open.</p>
+        <p class="founding-sub">
+          Your company logo and link appear automatically across <code>robertguss.com</code>,{' '}
+          <code>keel.robertguss.com</code>, <code>dana.robertguss.com</code>, <code>mo.robertguss.com</code>,{' '}
+          <code>trusted-ts.robertguss.com</code>, and our flagship GitHub READMEs from a single sponsorship.
+        </p>
+      </div>
+    )}
+  </section>
+
+  <section class="sp-section">
+    <h2>Corporate Sponsorship Tiers</h2>
+    <div class="tier-grid">
+      {corporateTiers.map((tier) => (
+        <article class="tier-card">
+          <div class="tier-head">
+            <div>
+              <h3>{tier.name}</h3>
+              <span class="slots">Limited to {tier.slotsLimit} companies</span>
+            </div>
+            <div class="price">{tier.priceLabel}</div>
+          </div>
+          <p class="tier-summary">{tier.summary}</p>
+          <ul>
+            {tier.perks.map((perk) => (
+              <li>{perk}</li>
+            ))}
+          </ul>
+          <div class="tier-actions">
+            <a class="btn-solid" href={sponsorUrls.githubSponsors} target="_blank" rel="noopener">
+              GitHub Sponsors ↗
+            </a>
+            <a
+              class="btn-outline"
+              href={`mailto:${sponsorUrls.contactEmail}?subject=${encodeURIComponent(`Sponsorship Inquiry: ${tier.name} (${tier.priceLabel})`)}`}
+            >
+              Invoice / ACH
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="sp-section">
+    <h2>Individual Memberships</h2>
+    <p class="sub">Individual developers can back the work starting at $5/month through GitHub Sponsors.</p>
+    <div class="ind-grid">
+      {individualTiers.map((tier) => (
+        <article class="ind-card">
+          <div class="ind-head">
+            <strong>{tier.name}</strong>
+            <span class="price-sm">{tier.priceLabel}</span>
+          </div>
+          <ul>
+            {tier.perks.map((perk) => (
+              <li>{perk}</li>
+            ))}
+          </ul>
+          <a class="ind-link" href={sponsorUrls.githubSponsors} target="_blank" rel="noopener">
+            Join on GitHub Sponsors ↗
+          </a>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="sp-section advisory">
+    <h2>Need Hands-On Engineering Help Today?</h2>
+    <p>
+      Alongside sponsorships, I take on focused advisory and implementation engagements around these stacks:
+    </p>
+    <ul>
+      <li>
+        <strong>PostgreSQL migrations &amp; SQL auditing:</strong> zero-Lisp MySQL/SQLite → Postgres moves with{' '}
+        <code>pgkeel</code>, schema discovery with <code>mapkeel</code>, and CTE/grain auditing via{' '}
+        <code>auditkeel</code> &amp; <code>statkeel</code>.
+      </li>
+      <li>
+        <strong>FERPA &amp; PII data pipelines:</strong> deterministic referentially-intact scrubbing with{' '}
+        <code>maskkeel</code>, Canvas Data 2 (DAP) Postgres sync via <code>dapkeel</code>, and statically verified
+        analytics in <strong>Dana</strong>.
+      </li>
+      <li>
+        <strong>Untrusted TypeScript &amp; MCP containment:</strong> capability-boxed agent tooling and audited{' '}
+        <code>tts</code> / <code>tts-box</code> deployments.
+      </li>
+    </ul>
+    <p>
+      Reach out directly at{' '}
+      <a href={`mailto:${sponsorUrls.contactEmail}?subject=Advisory%20%2F%20Support%20Inquiry`}>
+        {sponsorUrls.contactEmail}
+      </a>{' '}
+      to scope a fixed sprint or ongoing retainer.
+    </p>
+  </section>
+</BaseLayout>
+
+<style>
+  .sp-hero {
+    padding: 3rem 0 1.75rem;
+  }
+  .eyebrow {
+    font-family: var(--rg-font-mono);
+    font-size: 0.82rem;
+    color: var(--rg-accent);
+    margin: 0 0 0.7rem;
+  }
+  .sp-hero h1 {
+    margin: 0;
+    font-size: clamp(1.9rem, 4vw, 2.75rem);
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    max-width: 21ch;
+  }
+  .lead {
+    margin: 1rem 0 0;
+    max-width: 68ch;
+    color: var(--rg-muted);
+    font-size: 1.04rem;
+  }
+  .hero-actions {
+    margin-top: 1.45rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .btn-solid,
+  .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.55rem 0.95rem;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .btn-solid {
+    background: var(--rg-accent);
+    color: #0c0c0b;
+  }
+  .btn-outline {
+    border: 1px solid var(--rg-border-strong);
+    color: var(--rg-text);
+  }
+  .sp-section {
+    margin-top: 2.75rem;
+  }
+  .sp-section h2 {
+    margin: 0 0 0.85rem;
+    font-size: 1.35rem;
+    letter-spacing: -0.02em;
+  }
+  .sub {
+    color: var(--rg-muted);
+    margin: -0.4rem 0 1rem;
+    font-size: 0.94rem;
+  }
+  .founding-box {
+    border: 1px dashed var(--rg-accent-border);
+    background: var(--rg-accent-soft);
+    border-radius: var(--rg-radius);
+    padding: 1.25rem;
+  }
+  .founding-title {
+    margin: 0;
+    font-weight: 700;
+    color: var(--rg-text);
+  }
+  .founding-sub {
+    margin: 0.4rem 0 0;
+    color: var(--rg-muted);
+    font-size: 0.92rem;
+  }
+  .tier-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1rem;
+  }
+  .tier-card,
+  .ind-card,
+  .active-card {
+    background: var(--rg-surface);
+    border: 1px solid var(--rg-border);
+    border-radius: var(--rg-radius);
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .tier-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .tier-card h3 {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+  .slots {
+    font-family: var(--rg-font-mono);
+    font-size: 0.74rem;
+    color: var(--rg-muted);
+  }
+  .price {
+    font-family: var(--rg-font-mono);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--rg-accent);
+  }
+  .tier-summary {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--rg-muted);
+  }
+  .tier-card ul,
+  .ind-card ul {
+    margin: 0;
+    padding-left: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.87rem;
+  }
+  .tier-actions {
+    margin-top: auto;
+    padding-top: 0.4rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .ind-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 0.9rem;
+  }
+  .ind-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .price-sm {
+    font-family: var(--rg-font-mono);
+    font-weight: 700;
+    color: var(--rg-accent);
+  }
+  .ind-link {
+    margin-top: auto;
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .advisory {
+    background: var(--rg-surface);
+    border: 1px solid var(--rg-border);
+    border-radius: var(--rg-radius);
+    padding: 1.4rem;
+  }
+  .advisory p {
+    color: var(--rg-muted);
+    margin: 0.5rem 0;
+  }
+  .advisory ul {
+    margin: 0.75rem 0;
+    padding-left: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    font-size: 0.93rem;
+  }
+</style>

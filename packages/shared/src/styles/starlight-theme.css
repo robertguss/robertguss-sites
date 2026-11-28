@@ -1,0 +1,108 @@
+@import './tokens.css';
+
+:root {
+  --sl-color-accent-low: var(--rg-accent-soft);
+  --sl-color-accent: var(--rg-accent);
+  --sl-color-accent-high: var(--rg-accent);
+  --sl-font: var(--rg-font-sans);
+  --sl-font-mono: var(--rg-font-mono);
+}
+
+:root[data-theme='dark'] {
+  --sl-color-bg: var(--rg-bg);
+  --sl-color-bg-nav: rgba(12, 12, 11, 0.92);
+  --sl-color-bg-sidebar: var(--rg-surface);
+  --sl-color-bg-inline-code: var(--rg-surface-2);
+  --sl-color-hairline-light: var(--rg-border);
+  --sl-color-hairline: var(--rg-border);
+  --sl-color-hairline-shade: var(--rg-border-strong);
+  --sl-color-text: var(--rg-text);
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #e4e4e7;
+  --sl-color-gray-2: #a1a1aa;
+  --sl-color-gray-3: #71717a;
+  --sl-color-gray-4: #52525b;
+  --sl-color-gray-5: #27272a;
+  --sl-color-gray-6: #18181b;
+  --sl-color-black: #0c0c0b;
+}
+
+:root[data-theme='light'] {
+  --sl-color-bg: #fafaf9;
+  --sl-color-bg-nav: rgba(250, 250, 249, 0.92);
+  --sl-color-bg-sidebar: #f4f4f2;
+  --sl-color-hairline-light: #e4e4e0;
+  --sl-color-hairline: #d4d4ce;
+}
+
+.rg-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  margin-block: 1.25rem;
+}
+
+.rg-card {
+  background: var(--sl-color-bg-sidebar);
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 10px;
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.rg-card h3,
+.rg-card h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.rg-card p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--sl-color-gray-2);
+}
+
+.rg-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid var(--rg-accent-border);
+  background: var(--rg-accent-soft);
+  color: var(--rg-accent);
+  font-family: var(--rg-font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  width: fit-content;
+}
+
+.rg-stat-row {
+  display: grid;
+  gap: 0.85rem;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  margin-block: 1.25rem;
+}
+
+.rg-stat {
+  border: 1px solid var(--sl-color-hairline-light);
+  background: var(--sl-color-bg-sidebar);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+}
+
+.rg-stat-value {
+  font-family: var(--rg-font-mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--rg-accent);
+  line-height: 1.2;
+}
+
+.rg-stat-label {
+  font-size: 0.8rem;
+  color: var(--sl-color-gray-2);
+  margin-top: 0.25rem;
+}

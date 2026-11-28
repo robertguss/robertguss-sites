@@ -1,0 +1,24 @@
+{
+  "name": "robertguss-sites",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "stats": "node scripts/fetch-github-stats.mjs",
+    "build": "pnpm -r build",
+    "build:hub": "pnpm --filter @robertguss/hub build",
+    "build:keel": "pnpm --filter @robertguss/keel build",
+    "build:dana": "pnpm --filter @robertguss/dana build",
+    "build:mo": "pnpm --filter @robertguss/mo build",
+    "build:trusted-ts": "pnpm --filter @robertguss/trusted-ts build",
+    "check": "pnpm -r check",
+    "dev:hub": "pnpm --filter @robertguss/hub dev",
+    "dev:keel": "pnpm --filter @robertguss/keel dev",
+    "dev:dana": "pnpm --filter @robertguss/dana dev",
+    "dev:mo": "pnpm --filter @robertguss/mo dev",
+    "dev:trusted-ts": "pnpm --filter @robertguss/trusted-ts dev"
+  },
+  "devDependencies": {
+    "typescript": "^6.0.3"
+  }
+}

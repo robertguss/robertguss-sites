@@ -1,0 +1,20 @@
+---
+title: MoDB Embedded Database
+description: Single-file, crash-safe Copy-on-Write B+Tree database built in pure Mo for multi-agent AI workloads.
+---
+
+**MoDB** is an embedded, single-file, crash-safe Copy-on-Write B+Tree database written natively in pure Mo for multi-agent AI applications ([github.com/robertguss/modb](https://github.com/robertguss/modb)).
+
+## Core Capabilities
+
+- **Crash-safe CoW B+Tree storage** with per-page SHA-256 checksums.
+- **Atomic secondary indexes** and batched inverted Unicode full-text search (`Modb.Fts` BM25).
+- **Tamper-evident hash-chained audit ledgers** with commit-time schema invariants (`Modb.Ledger`).
+- **Attenuated multi-agent access control**: fail-closed collection grants (`Modb.Grants`) and advisory block/row leases (`Modb.Claims`).
+- **Speculative Copy-on-Write Worlds & Replay**: isolated `Modb.World` proposals with diffs and proposal-first `Modb.Replay` selective undo.
+
+## Install
+
+```sh
+brew install robertguss/tap/modb
+```

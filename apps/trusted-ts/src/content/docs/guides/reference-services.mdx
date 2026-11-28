@@ -1,0 +1,18 @@
+---
+title: Production Reference Services
+description: Cross-platform strict-actor services and Linux-sandboxed Hono & Express bridges included in trusted-ts.
+---
+
+`trusted-ts` ships complete, verified reference topologies exercising both strict-actor deployments (`boxes: []`, running natively on Linux & macOS) and Linux-boxed npm frameworks:
+
+## Cross-Platform Strict-Actor Services (`boxes: []`)
+
+- **`examples/payments-webhook`** — Stripe-style payment webhook service showcasing async `try`/`catch`/`finally` across `await caps.http(...)`, `interface extends`, rest destructuring, `Map` idempotent deduplication, dual-secret HMAC rotation, `keepAlive` + `retry` + `circuitBreaker`, and `limits.compactEvery` WAL compaction.
+- **`examples/tenant-mcp-hub`** — Multi-tenant Streamable HTTP MCP `2025-03-26` hub routing to isolated `tenant:*` pool actors with `do ... while`, `Map`, inline HOFs, and proven `__label` taint declassification.
+- **`examples/edge-tls-gateway`** — Zero-downtime HTTPS/mTLS API gateway with inbound & outbound mTLS, live `SIGHUP` rotation, HSTS, CORS, `allowCidrs`, W3C `traceparent` + `X-Request-Id`, and `/readyz` graceful drain.
+- **`examples/ops-desk`** & **`examples/webhook-relay`** — Durable HTTP/1.1, HMAC webhooks, SQLite WAL replay, and Streamable HTTP MCP servers.
+
+## Linux-Sandboxed Framework Bridges (`examples/hono-api`, `examples/express-app`)
+
+- **`examples/hono-api`** — Sandboxed WinterCG Fetch-bridge (`Hono` + `zod`) behind a Z3-verified `tts` gatekeeper (`policy.ts`), `net: false`, binary HTTP, and multi-`Set-Cookie` handling.
+- **`examples/express-app`** — Sandboxed zero-socket Node `node:stream` (`Express` + `marked`) bridge behind a Z3-verified `tts` gatekeeper (`policy.ts`), running inside Linux Landlock v6 + 64-bit seccomp-BPF.

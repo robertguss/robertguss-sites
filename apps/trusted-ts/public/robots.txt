@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://trusted-ts.robertguss.com/sitemap-index.xml

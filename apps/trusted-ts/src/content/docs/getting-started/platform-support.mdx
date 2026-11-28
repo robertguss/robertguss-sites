@@ -1,0 +1,25 @@
+---
+title: Platform Support & Requirements
+description: Cross-platform Linux and macOS support for strict actors vs. Linux kernel isolation requirements for npm boxes.
+---
+
+`trusted-ts` draws a clear boundary between portable strict actors and Linux kernel-sandboxed npm packages—**refusing cleanly with `exit 2` rather than ever running an unsandboxed box**.
+
+## `tts` (Compiler, VM, Test Runner, Simulator & Z3 Prover)
+
+- **Platforms:** **Linux and macOS** (`x86_64` and `aarch64`)
+- **Requirements:** Pinned Rust toolchain (`rust-toolchain.toml`), Node `24.20.0` (for `--compare-node` differential suites), and Z3 (`z3` on `PATH` or `TTS_Z3`) for `tts prove`.
+
+## `tts-box` Cross-Platform Strict-Actor Mode (`boxes: []`)
+
+Runs natively on **both Linux and macOS** (`x86_64` and `aarch64`) **without requiring `node` on `PATH`** for strict-only manifests:
+
+- `init`, `doctor`, `audit`, `replay`, `wal status`/`compact`/`backup`/`verify`
+- `serve` (including headless `listen: []` scheduled workers), `host`, and `mcp` (`2025-03-26`)
+- Native `rustls` TLS 1.2/1.3 & mutual TLS, fail-closed `SIGHUP` TLS + CIDR reload, `listen[].routes`, `trustedProxies`, `allowCidrs`, `cors`, `rateLimit`, `maxBodyBytes`, `http[].retry` & `circuitBreaker`, SQLite WAL + `limits.compactEvery`, and 23-family Prometheus `/metrics`
+
+## `tts-box` Sandboxed npm Boxes (`run`, `add`, `install`, `status`)
+
+- **Platform:** **Linux only** (`x86_64` or `aarch64`)
+- **Kernel requirements:** Landlock ABI v6+, 64-bit `seccomp-BPF`, Node `24.20.0`, and user `systemd` with memory cgroup v2 delegation (`systemd-run --user`).
+- Any box command or non-empty `boxes` manifest invoked off Linux exits immediately with status `2`.

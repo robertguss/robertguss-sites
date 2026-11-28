@@ -1,0 +1,110 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SponsorBanner from '@robertguss/shared/components/SponsorBanner.astro';
+
+const posts = (await getCollection('blog')).sort(
+  (a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime()
+);
+---
+
+<BaseLayout
+  title="Writing — Robert Guss"
+  description="Engineering essays, reproducible benchmarks, and architecture notes across Keel, Dana, Mo, and Trusted TS."
+  canonicalPath="/blog/"
+>
+  <section class="blog-head">
+    <p class="eyebrow">Writing &amp; Benchmarks</p>
+    <h1>Notes on Rust data tools, privacy compilers, and verifiable runtimes.</h1>
+  </section>
+
+  <div class="blog-list">
+    {posts.map((post) => (
+      <a class="blog-card" href={`/blog/${post.id}/`}>
+        <div class="blog-meta">
+          <time datetime={post.data.pubDate.toISOString()}>
+            {post.data.pubDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })}
+          </time>
+          <span>· {post.data.readTime}</span>
+        </div>
+        <h2>{post.data.title}</h2>
+        <p>{post.data.description}</p>
+        {post.data.tags.length > 0 && (
+          <div class="tags">
+            {post.data.tags.map((tag) => (
+              <span class="tag">{tag}</span>
+            ))}
+          </div>
+        )}
+      </a>
+    ))}
+  </div>
+
+  <SponsorBanner />
+</BaseLayout>
+
+<style>
+  .blog-head {
+    padding: 2.75rem 0 1.25rem;
+  }
+  .eyebrow {
+    font-family: var(--rg-font-mono);
+    font-size: 0.82rem;
+    color: var(--rg-accent);
+    margin: 0 0 0.5rem;
+  }
+  .blog-head h1 {
+    margin: 0;
+    font-size: clamp(1.75rem, 3.5vw, 2.35rem);
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    max-width: 26ch;
+  }
+  .blog-list {
+    display: grid;
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .blog-card {
+    text-decoration: none;
+    color: inherit;
+    background: var(--rg-surface);
+    border: 1px solid var(--rg-border);
+    border-radius: var(--rg-radius);
+    padding: 1.2rem 1.3rem;
+  }
+  .blog-card:hover {
+    border-color: var(--rg-accent-border);
+  }
+  .blog-meta {
+    font-family: var(--rg-font-mono);
+    font-size: 0.78rem;
+    color: var(--rg-muted);
+    display: flex;
+    gap: 0.45rem;
+  }
+  .blog-card h2 {
+    margin: 0.35rem 0;
+    font-size: 1.25rem;
+  }
+  .blog-card p {
+    margin: 0;
+    color: var(--rg-muted);
+    font-size: 0.94rem;
+  }
+  .tags {
+    margin-top: 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .tag {
+    font-family: var(--rg-font-mono);
+    font-size: 0.72rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 6px;
+    background: var(--rg-surface-2);
+    border: 1px solid var(--rg-border);
+    color: var(--rg-muted);
+  }
+</style>

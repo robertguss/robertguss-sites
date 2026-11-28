@@ -1,0 +1,81 @@
+---
+title: Benchmarks vs. Python, Pandas & Polars
+description: Reproducible Dana v0.7.2 end-to-end benchmarks across CSV+UDF ETL, 500k×50k Parquet joins, SQLite pushdown, and HTML5 statistical reporting.
+---
+
+import BenchmarkBar from '@robertguss/shared/components/BenchmarkBar.astro';
+
+Every benchmark in `benchmarks/run_benchmarks.py` runs **1 warmup + 5 timed runs in fresh child subprocesses** (`AMD EPYC 9554P`, Linux `6.12.115` `x86_64`, `rustc 1.100.0`, Python `3.15.2`, Pandas `3.1.1`, Polars `2.2.0`, PyArrow `26.0.1`), capturing full CLI/interpreter startup, I/O, execution, and output writing—with cell-for-cell parity assertions.
+
+## Reproduce Locally
+
+```sh
+cargo build --release
+python3 benchmarks/run_benchmarks.py
+```
+
+## Headline Median Wall-Clock Results (`v0.7.2`)
+
+| Workload | Rows | Dana v0.7.2 | Python stdlib | Pandas | Polars | Dana vs. Pandas | Dana vs. Polars |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **W1: CSV + UDF ETL** | 500,500 | **368.3 ms** | 1,366.3 ms | 1,856.7 ms | 322.2 ms | **5.04× faster** | 1.14× slower *(exact Decimal)* |
+| **W2: 500k×50k Join + UDF** | 500,000 | **152.8 ms** | 992.3 ms | 522.0 ms | 280.2 ms | **3.42× faster** | **1.83× faster** |
+| **W3: SQLite + FERPA Privacy** | 250,000 | **107.8 ms** | 160.3 ms | 595.0 ms | 360.6 ms | **5.52× faster** | **3.35× faster** |
+| **W4: Parquet + Stats + HTML** | 200,000 | **125.1 ms** | 645.5 ms | 519.6 ms | 243.4 ms | **4.15× faster** | **1.95× faster** |
+
+## Visual Comparison Across All 4 Workloads
+
+<BenchmarkBar
+  title="W1: 500,500-Row CSV Quarantine + Pure Decimal UDF + GroupBy/Sort"
+  subtitle="Median end-to-end latency (ms)"
+  entries={[
+    { label: 'Polars 2.2.0 (Float64 expr)', value: 322.2, display: '322.2 ms', note: '273.5 MiB RSS' },
+    { label: 'Dana v0.7.2 (exact 128-bit Decimal)', value: 368.3, display: '368.3 ms', highlight: true, note: '116.9 MiB RSS (0-ulp Decimal)' },
+    { label: 'Python stdlib (csv + Decimal)', value: 1366.3, display: '1,366.3 ms', note: '3.71x slower' },
+    { label: 'Pandas 3.1.1 (float64 + Python UDF)', value: 1856.7, display: '1,856.7 ms', note: '5.04x slower · 311.9 MiB RSS' },
+  ]}
+/>
+
+<BenchmarkBar
+  title="W2: 500k Fact x 50k Dim Zstd Parquet N:1 Hash Join + Inlined UDF"
+  subtitle="Median end-to-end latency (ms)"
+  entries={[
+    { label: 'Dana v0.7.2 (columnar Zstd Parquet)', value: 152.8, display: '152.8 ms', highlight: true, note: '99.2 MiB RSS' },
+    { label: 'Polars 2.2.0 (m:1 join)', value: 280.2, display: '280.2 ms', note: '1.83x slower · 212.4 MiB RSS' },
+    { label: 'Pandas 3.1.1', value: 522.0, display: '522.0 ms', note: '3.42x slower · 252.9 MiB RSS' },
+    { label: 'Python stdlib (CSV mirror)', value: 992.3, display: '992.3 ms', note: '6.49x slower' },
+  ]}
+/>
+
+<BenchmarkBar
+  title="W3: 250k SQLite Pushdown + [pii]/[ferpa] Suppression + 3-Term Rolling Window"
+  subtitle="Median end-to-end latency (ms)"
+  entries={[
+    { label: 'Dana v0.7.2', value: 107.8, display: '107.8 ms', highlight: true, note: '22.2 MiB RSS' },
+    { label: 'Python stdlib (sqlite3)', value: 160.3, display: '160.3 ms', note: '1.49x slower · 24.6 MiB RSS' },
+    { label: 'Polars 2.2.0', value: 360.6, display: '360.6 ms', note: '3.35x slower · 98.5 MiB RSS' },
+    { label: 'Pandas 3.1.1', value: 595.0, display: '595.0 ms', note: '5.52x slower · 153.0 MiB RSS' },
+  ]}
+/>
+
+<BenchmarkBar
+  title="W4: 200k Zstd Parquet Round-Trip + Stats + Profile + SVG/HTML5 Report"
+  subtitle="Median end-to-end latency (ms)"
+  entries={[
+    { label: 'Dana v0.7.2', value: 125.1, display: '125.1 ms', highlight: true, note: '53.2 MiB RSS' },
+    { label: 'Polars 2.2.0', value: 243.4, display: '243.4 ms', note: '1.95x slower · 125.4 MiB RSS' },
+    { label: 'Pandas 3.1.1 + NumPy', value: 519.6, display: '519.6 ms', note: '4.15x slower · 208.1 MiB RSS' },
+    { label: 'Python + PyArrow', value: 645.5, display: '645.5 ms', note: '5.16x slower · 240.2 MiB RSS' },
+  ]}
+/>
+
+## `v0.3.0` → `v0.7.2` Speedup & Peak RSS Reduction
+
+Streaming CSV and Zstd Parquet directly into contiguous `Val::Columnar(Arc<VmTable>)` batches yielded nearly an order-of-magnitude latency and memory leap:
+
+| Workload | v0.3.0 Latency | v0.7.2 Latency | Speedup | v0.3.0 Peak RSS | v0.7.2 Peak RSS | Memory Cut |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **W1: CSV + UDF ETL** | 3,602.9 ms | **368.3 ms** | **9.78× faster** | 1,325.1 MiB | **116.9 MiB** | **−91.2%** |
+| **W2: 500k×50k Join** | 1,504.0 ms | **152.8 ms** | **9.84× faster** | 781.8 MiB | **99.2 MiB** | **−87.3%** |
+| **W3: SQLite + FERPA** | 127.1 ms | **107.8 ms** | **1.18× faster** | 29.0 MiB | **22.2 MiB** | **−23.5%** |
+| **W4: Parquet + Report** | 1,110.2 ms | **125.1 ms** | **8.88× faster** | 350.1 MiB | **53.2 MiB** | **−84.8%** |

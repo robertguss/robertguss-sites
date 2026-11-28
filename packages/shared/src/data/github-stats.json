@@ -1,0 +1,364 @@
+{
+  "generatedAt": "2026-11-28T13:09:47.190Z",
+  "profile": {
+    "login": "robertguss",
+    "name": "Robert Guss",
+    "followers": 214,
+    "publicRepos": 467,
+    "publicSourceRepos": 121,
+    "totalStars": 579,
+    "keelStars": 1
+  },
+  "repos": {
+    "keel-stack": {
+      "name": "keel-stack",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:13Z",
+      "description": "Hub, architecture guide, unified installer, and AI agent skills bundle for the 18-tool Rust Keel Data Stack.",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": null,
+      "visibility": "public"
+    },
+    "runkeel": {
+      "name": "runkeel",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:17Z",
+      "description": "Blazing-fast, zero-daemon, agent-first (DX + AX) Rust DAG pipeline runner for the Keel Data Stack and shell/SQL workflows.",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.1.0",
+      "visibility": "public"
+    },
+    "fetchkeel": {
+      "name": "fetchkeel",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:19Z",
+      "description": "Blazing-fast, agent-first (DX + AX) Rust declarative REST API extractor with Link/cursor/page pagination, rate-limit backoff, and incremental watermarks.",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.1.0",
+      "visibility": "public"
+    },
+    "dapkeel": {
+      "name": "dapkeel",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:21Z",
+      "description": "Blazing-fast, agent-first (DX + AX) Rust CLI for Instructure Data Access Platform (Canvas Data 2) with ODCS contract export and PostgreSQL COPY replication.",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.1.1",
+      "visibility": "public"
+    },
+    "datakeel": {
+      "name": "datakeel",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:22Z",
+      "description": "Blazing-fast, agent-first (DX + AX) Rust data contract, schema drift, and codegen CLI with native ODCS v3 support.",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.3.2",
+      "visibility": "public"
+    },
+    "loadkeel": {
+      "name": "loadkeel",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-20T21:59:03Z",
+      "description": "Blazing-fast, agent-first (DX + AX) Rust JSONL/CSV/Parquet to PostgreSQL COPY + atomic upsert bulk loader.",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.1.1",
+      "visibility": "public"
+    },
+    "sqlkeel": {
+      "name": "sqlkeel",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:24Z",
+      "description": "Blazing-fast, agent-first (DX + AX) Rust SQL semantic bug, schema-grounding, and Postgres migration safety analyzer.",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.2.0",
+      "visibility": "public"
+    },
+    "statkeel": {
+      "name": "statkeel",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:25Z",
+      "description": "Blazing-fast, agent-first (DX + AX) Rust EDA data profiler, cross-source join checker, and live SQL query trust auditor.",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.3.0",
+      "visibility": "public"
+    },
+    "mapkeel": {
+      "name": "mapkeel",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:27Z",
+      "description": "Zero-Java, zero-Graphviz Rust SchemaSpy replacement: database cataloger, inline SVG/Mermaid ER diagrams, schema anomalies, and automatic implicit cross-schema FK discovery.",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.2.0",
+      "visibility": "public"
+    },
+    "pgkeel": {
+      "name": "pgkeel",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:29Z",
+      "description": "Zero-Lisp Rust pgloader replacement: migrate SQLite, MySQL/MariaDB, CSV, JSONL, and Parquet into PostgreSQL with DDL translation, parallel COPY, sequence reset, and verification.",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.1.0",
+      "visibility": "public"
+    },
+    "litekeel": {
+      "name": "litekeel",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:30Z",
+      "description": "Blazing-fast, single-binary Rust drop-in for sqlite-utils: ingest CSV/TSV/JSON/JSONL/Parquet into SQLite with schema inference, --alter, --flatten, upserts, FTS5 search, extract, transform, and analyze.",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.1.0",
+      "visibility": "public"
+    },
+    "maskkeel": {
+      "name": "maskkeel",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:32Z",
+      "description": "Blazing-fast, deterministic, referentially-intact Rust PII/FERPA data scrubber for CSV, JSONL, Parquet, SQLite, and PostgreSQL (DX + AX).",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.2.0",
+      "visibility": "public"
+    },
+    "sheetkeel": {
+      "name": "sheetkeel",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:33Z",
+      "description": "Blazing-fast, single-binary Rust Excel (.xlsx/.xls/.xlsb/.ods) Swiss-army CLI: inspect, unmerge, export to CSV/TSV/JSONL/Parquet/SQLite, pack multi-tab workbooks, and diff spreadsheets (DX + AX).",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.1.0",
+      "visibility": "public"
+    },
+    "auditkeel": {
+      "name": "auditkeel",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:35Z",
+      "description": "Proof-carrying Rust SQL Analysis Auditor for PostgreSQL: CTE waterfalls, join fan-out & coverage probes, grain verification, live query diffs, and HTML receipts (DX + AX).",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.1.0",
+      "visibility": "public"
+    },
+    "scorekeel": {
+      "name": "scorekeel",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:36Z",
+      "description": "Zero-Python single-binary Rust LightGBM scorer & exact Lundberg TreeSHAP explainer for CSV, JSONL, Parquet, and HTTP microservices (DX + AX).",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.1.0",
+      "visibility": "public"
+    },
+    "driftkeel": {
+      "name": "driftkeel",
+      "stars": 1,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:38Z",
+      "description": "Zero-Python Rust ML feature, prediction, and concept drift monitor (PSI, KS, Jensen-Shannon, missingness spikes, calibration ECE & offline HTML drift receipts) with DX + AX.",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.1.0",
+      "visibility": "public"
+    },
+    "evalkeel": {
+      "name": "evalkeel",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:39Z",
+      "description": "Zero-Python Rust ML model-agnostic backtest, calibration, conformal coverage, fairness parity & tamper-evident HTML Model Card engine (DX + AX).",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.1.0",
+      "visibility": "public"
+    },
+    "textkeel": {
+      "name": "textkeel",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:41Z",
+      "description": "Zero-Python, zero-PII local Rust TF-IDF + L2 Multinomial Logistic text classifier with phrase attribution & offline in-browser HTML playground export (DX + AX).",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.1.0",
+      "visibility": "public"
+    },
+    "feakeel": {
+      "name": "feakeel",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:42Z",
+      "description": "Leak-free point-in-time ML feature store compiler & static temporal leakage linter for PostgreSQL LATERAL queries (DX + AX).",
+      "homepageUrl": "https://keel.robertguss.com",
+      "latestRelease": "v0.1.2",
+      "visibility": "public"
+    },
+    "dana": {
+      "name": "dana",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:10Z",
+      "description": "An AI-first programming language for fast, private, database-native data work",
+      "homepageUrl": "https://dana.robertguss.com",
+      "latestRelease": "v0.7.2",
+      "visibility": "public"
+    },
+    "mo": {
+      "name": "mo",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T11:15:52Z",
+      "description": "An open-source programming language and single-binary runtime for living software, built in 100% pure safe Rust.",
+      "homepageUrl": "https://mo.robertguss.com",
+      "latestRelease": "v0.4.2",
+      "visibility": "public"
+    },
+    "arvo": {
+      "name": "arvo",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:14Z",
+      "description": "A calm, batteries-included web framework for Mo (SQLite + Inertia v2 + React + durable jobs)",
+      "homepageUrl": "https://mo.robertguss.com/ecosystem/arvo/",
+      "latestRelease": "v0.2.2",
+      "visibility": "public"
+    },
+    "modb": {
+      "name": "modb",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T02:55:54Z",
+      "description": "Research and decisions toward a database for many AI agents, to be built in Mo",
+      "homepageUrl": "https://mo.robertguss.com/ecosystem/modb/",
+      "latestRelease": "v0.9.0",
+      "visibility": "public"
+    },
+    "motet": {
+      "name": "motet",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:16Z",
+      "description": "Living agent roster, dual-protocol LLM runtime, and T3 Code orchestrator written in Mo",
+      "homepageUrl": "https://mo.robertguss.com/ecosystem/apps-and-agents/",
+      "latestRelease": null,
+      "visibility": "public"
+    },
+    "mosh": {
+      "name": "mosh",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:59:11Z",
+      "description": "Minimal, deterministic-first AI coding agent harness built natively in Mo, MoDB, Arvo, and pure safe Rust",
+      "homepageUrl": "https://mo.robertguss.com/ecosystem/apps-and-agents/",
+      "latestRelease": "v0.1.0",
+      "visibility": "public"
+    },
+    "mobrowse": {
+      "name": "mobrowse",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T11:46:50Z",
+      "description": "A web browser engine built from scratch in Mo — headless/agent browser, live canvas viewer, and zero-socket Arvo E2E test driver.",
+      "homepageUrl": "https://mo.robertguss.com/ecosystem/apps-and-agents/",
+      "latestRelease": "v0.7.0",
+      "visibility": "public"
+    },
+    "vellum": {
+      "name": "vellum",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-27T22:08:01Z",
+      "description": "Open-source, AI-native collaborative workspace built in Mo, MoDB, and Arvo",
+      "homepageUrl": "https://mo.robertguss.com/ecosystem/apps-and-agents/",
+      "latestRelease": null,
+      "visibility": "public"
+    },
+    "trusted-ts": {
+      "name": "trusted-ts",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:44:03Z",
+      "description": "A TypeScript engine for running code nobody has read",
+      "homepageUrl": "https://trusted-ts.robertguss.com",
+      "latestRelease": "v0.23.0",
+      "visibility": "public"
+    },
+    "homebrew-tap": {
+      "name": "homebrew-tap",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-28T12:27:38Z",
+      "description": "Homebrew tap for Dana and related tools",
+      "homepageUrl": "https://robertguss.com",
+      "latestRelease": null,
+      "visibility": "public"
+    },
+    "Astro-Theme-Creek": {
+      "name": "Astro-Theme-Creek",
+      "stars": 286,
+      "forks": 89,
+      "pushedAt": "2026-11-28T12:59:05Z",
+      "description": "A theme for Astro",
+      "homepageUrl": "https://astro-theme-creek.netlify.app/",
+      "latestRelease": null,
+      "visibility": "public"
+    },
+    "claude-code-toolkit": {
+      "name": "claude-code-toolkit",
+      "stars": 143,
+      "forks": 24,
+      "pushedAt": "2026-11-28T12:59:06Z",
+      "description": "A collection of custom skills that extend Claude's capabilities with specialized workflows, methods, and domain knowledge.",
+      "homepageUrl": "https://robertguss.github.io/claude-skills/",
+      "latestRelease": null,
+      "visibility": "public"
+    },
+    "bmad_automated": {
+      "name": "bmad_automated",
+      "stars": 89,
+      "forks": 24,
+      "pushedAt": "2026-11-28T12:59:08Z",
+      "description": "A CLI tool for automating BMAD-METHOD development workflows with Claude Code.",
+      "homepageUrl": "",
+      "latestRelease": null,
+      "visibility": "public"
+    },
+    "agent-skills": {
+      "name": "agent-skills",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-15T01:18:59Z",
+      "description": "",
+      "homepageUrl": "",
+      "latestRelease": null,
+      "visibility": "public"
+    },
+    "bron": {
+      "name": "bron",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-05T00:30:25Z",
+      "description": "",
+      "homepageUrl": "",
+      "latestRelease": null,
+      "visibility": "public"
+    },
+    "qgate": {
+      "name": "qgate",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-10-22T21:07:58Z",
+      "description": "",
+      "homepageUrl": "",
+      "latestRelease": "v0.6.0",
+      "visibility": "public"
+    }
+  }
+}

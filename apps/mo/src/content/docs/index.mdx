@@ -1,0 +1,200 @@
+---
+title: Mo
+description: An open-source programming language and single-binary runtime for living software, implemented in 100% pure safe Rust.
+template: splash
+hero:
+  tagline: An open-source programming language and single-binary runtime for living software — designed for AI agents to write, humans to verify, and services to evolve live.
+  actions:
+    - text: Install Mo
+      link: /getting-started/installation/
+      icon: right-arrow
+    - text: Why Mo
+      link: /getting-started/why-mo/
+      variant: secondary
+    - text: Sponsor Mo
+      link: https://robertguss.com/sponsors
+      variant: minimal
+      icon: external
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+<div class="rg-stat-row">
+  <div class="rg-stat">
+    <div class="rg-stat-value">v0.4.2</div>
+    <div class="rg-stat-label">17-crate #![forbid(unsafe_code)] Rust workspace</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">Perceus</div>
+    <div class="rg-stat-label">In-place reuse · no borrow checker · no GC pauses</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">0 Ambient I/O</div>
+    <div class="rg-stat-label">Monotonic object-capabilities + in-memory fakes</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">Lean 4 + TLA+</div>
+    <div class="rg-stat-label">Formal type safety, Bison LR(1) &amp; protocol models</div>
+  </div>
+</div>
+
+## Install Mo & Ecosystem Tools
+
+<Tabs>
+  <TabItem label="Homebrew (macOS & Linux)">
+    ```sh
+    brew install robertguss/tap/mo
+    brew install robertguss/tap/arvo
+    brew install robertguss/tap/modb
+    ```
+  </TabItem>
+  <TabItem label="Linux without Homebrew">
+    ```sh
+    curl -fsSL https://raw.githubusercontent.com/robertguss/arvo/main/scripts/install.sh | sh
+    ```
+  </TabItem>
+  <TabItem label="mise">
+    ```sh
+    mise use -g github:robertguss/mo@latest github:robertguss/dana@latest
+    ```
+  </TabItem>
+  <TabItem label="Cargo (from source)">
+    ```sh
+    git clone https://github.com/robertguss/mo
+    cd mo && cargo install --path crates/mo-cli
+    ```
+  </TabItem>
+</Tabs>
+
+## A Taste of Mo
+
+### Pure Domain Logic with Executable `promise`s and `examples`
+
+```mo
+module Account
+expose Account, AccountError(..), open, deposit, withdraw
+
+struct Account
+  owner: Text
+  balance: Decimal
+end
+
+enum AccountError
+  InvalidAmount
+  InsufficientFunds(short_by: Decimal)
+end
+
+fn open(owner: Text) : Account
+  Account(owner: owner, balance: 0)
+end
+
+fn deposit(account: Account, amount: Decimal) : Result(Account, AccountError)
+  return Error(InvalidAmount) if amount <= 0
+  var after = account
+  after.balance += amount
+  Ok(after)
+end
+
+fn withdraw(account: Account, amount: Decimal) : Result(Account, AccountError)
+  promise
+    result is Ok(after) implies after.balance >= 0
+    result is Ok(after) implies after.balance == account.balance - amount
+  end
+
+  examples
+    withdraw(Account(owner: "ada", balance: 100.00), 30.00) ==
+      Ok(Account(owner: "ada", balance: 70.00))
+    withdraw(Account(owner: "ada", balance: 100.00), 100.01) ==
+      Error(InsufficientFunds(short_by: 0.01))
+  end
+
+  return Error(InvalidAmount) if amount <= 0
+  return Error(InsufficientFunds(short_by: amount - account.balance)) if amount > account.balance
+  var after = account
+  after.balance -= amount
+  Ok(after)
+end
+```
+
+### Declarative HTTP `api` + In-Process `actor` + Zero-Socket Tests
+
+```mo
+module CounterApi
+use Api
+
+struct Count
+  value: Int
+end
+
+actor Counter
+  state Count = Count(value: 0)
+  calls add, current
+
+  promise on add
+    after.value == before.value + n
+  end
+end
+
+fn add(s: Count, _now: Time, n: Int) : (Count, Int)
+  (Count(value: s.value + n), s.value + n)
+end
+
+fn current(s: Count, _now: Time) : Int
+  s.value
+end
+
+api
+  actor counter: Counter
+  post "/add/:n" post_add
+  get  "/count"  get_count
+end
+
+fn post_add(counter: Counter, n: Int) : Int
+  counter.add(n)
+end
+
+fn get_count(counter: Counter) : Int
+  counter.current
+end
+
+test "HTTP routes and actor state run in memory with zero sockets"
+  counter = Actor.start(Counter)
+  assert ApiTest.send(CounterApi, Api.post("/add/4"), counter).text == "4"
+  assert ApiTest.send(CounterApi, Api.get("/count"), counter).text == "4"
+end
+```
+
+## Five Proven Foundations
+
+| Influence | What Mo Draws From It |
+| --- | --- |
+| **Elixir &amp; the BEAM** | Share-nothing per-process heaps, instruction/memory budgets, supervision, composable `actor`s, live introspection, and hot upgrades. |
+| **Rust** | Algebraic data types (`struct`/`enum`), exhaustive `case`, explicit `Option`/`Result`, exact math, and a `#![forbid(unsafe_code)]` toolchain. |
+| **Koka &amp; Perceus** | Pure value semantics compiled with whole-program borrow inference and opportunistic in-place reuse (`RESET`/`REUSE`/`SET_FIELD`). |
+| **Elm** | Helpful single-cause diagnostics (`E####`), zero warnings, structured `--json` output, and automatic `mo fix` edits. |
+| **Object-Capabilities** | Zero ambient authority: capabilities pass explicitly, narrow monotonically (`within`, `read_only`, `allow_hosts`), and swap cleanly for deterministic fakes in tests. |
+
+## Built in Pure Mo
+
+<div class="rg-grid">
+  <article class="rg-card">
+    <h3>Arvo</h3>
+    <p>Calm, batteries-included full-stack web framework (SQLite WAL, Inertia v2 + React 19, AES-256-GCM sessions, CSRF, migrations, durable jobs).</p>
+    <a href="/ecosystem/arvo/">Explore Arvo →</a>
+  </article>
+  <article class="rg-card">
+    <h3>MoDB</h3>
+    <p>Single-file, crash-safe CoW B+Tree embedded database with per-page SHA-256 checksums, hash-chained audit ledgers, grants, and replay.</p>
+    <a href="/ecosystem/modb/">Explore MoDB →</a>
+  </article>
+  <article class="rg-card">
+    <h3>Motet &amp; Mosh</h3>
+    <p>Personal/executive AI agent roster with physically isolated secret vaults (Motet) and deterministic-first coding agent harness (Mosh).</p>
+    <a href="/ecosystem/apps-and-agents/">Explore Agents →</a>
+  </article>
+  <article class="rg-card">
+    <h3>Vellum &amp; Mobrowse</h3>
+    <p>AI-native collaborative workspace with 17 MCP tools (Vellum) and a zero-Chromium browser engine built in Mo (Mobrowse).</p>
+    <a href="/ecosystem/apps-and-agents/">Explore Apps →</a>
+  </article>
+</div>

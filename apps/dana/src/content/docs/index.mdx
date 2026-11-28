@@ -1,0 +1,151 @@
+---
+title: Dana
+description: An AI-first programming language for fast, private, database-native data work.
+template: splash
+hero:
+  tagline: An open-source, AI-first programming language for fast, private, database-native data work — Zero-Crate Rust compiler, vectorized columnar VM, SQLite/PostgreSQL pushdown, and compile-time PII/FERPA safety.
+  actions:
+    - text: Install Dana
+      link: /getting-started/installation/
+      icon: right-arrow
+    - text: View Benchmarks
+      link: /benchmarks/
+      variant: secondary
+    - text: Sponsor Dana
+      link: https://robertguss.com/sponsors
+      variant: minimal
+      icon: external
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+import BenchmarkBar from '@robertguss/shared/components/BenchmarkBar.astro';
+
+<div class="rg-stat-row">
+  <div class="rg-stat">
+    <div class="rg-stat-value">v0.7.2</div>
+    <div class="rg-stat-label">Pre-1.0 release (Zero-Crate Rust)</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">3.35x</div>
+    <div class="rg-stat-label">Faster than Polars on SQLite + FERPA</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">16/16</div>
+    <div class="rg-stat-label">Blind 4-model AI learnability pass (0 leaks)</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">Lean 4</div>
+    <div class="rg-stat-label">Formal soundness &amp; non-interference proofs</div>
+  </div>
+</div>
+
+## Install in Seconds
+
+<Tabs>
+  <TabItem label="Homebrew (macOS & Linux)">
+    ```sh
+    brew install robertguss/tap/dana
+    ```
+  </TabItem>
+  <TabItem label="mise">
+    ```sh
+    mise use -g github:robertguss/dana@latest
+    ```
+  </TabItem>
+  <TabItem label="Cargo (from GitHub tag)">
+    ```sh
+    cargo install --git https://github.com/robertguss/dana --tag v0.7.2
+    ```
+  </TabItem>
+</Tabs>
+
+## A Taste of Dana
+
+`ScholarshipReport` pushes filters and projections down into SQLite or PostgreSQL, enforces unique join keys with `join_one`, and compiles away `[pii]` / `[ferpa]` sensitivity tags only after `suppress_small_groups(min: 5, distinct_by: .id)` clears distinct-student thresholds:
+
+```dana
+## Summarizes scholarship applicants by program without exposing student PII/FERPA.
+module ScholarshipReport
+
+schema Student
+  id: Int [pii]
+  email: Text [pii]
+  gpa: Decimal? [ferpa]
+  program: Text
+  enrolled_year: Int
+  active?: Bool
+end
+
+schema Application
+  student_id: Int [pii]
+  requested: Decimal where . > 0
+end
+
+fn by_program(students: Table(Student), apps: Table(Application))
+  promise unique(.program)
+  promise all(.applicants >= 5)
+
+  # Filter & select push down to SQLite / Postgres SQL; join_one fails loudly on duplicate keys;
+  # suppress_small_groups declassifies [pii]/[ferpa] once k >= 5 distinct students.
+  students
+    |> where(.enrolled_year == 2026 and .active?)
+    |> select(.id, .program, .gpa)
+    |> join_one(apps, on: left.id == right.student_id)
+    |> group_by(.program)
+    |> summarize(
+      applicants: count_distinct(.id),
+      avg_gpa: mean(.gpa),
+      total_requested: sum(.requested)
+    )
+    |> suppress_small_groups(min: 5, distinct_by: .id)
+    |> sort_desc(.total_requested)
+end
+```
+
+## Benchmark Highlights vs. Python, Pandas & Polars (`v0.7.2`)
+
+Every benchmark runs in a fresh child subprocess with cell-for-cell parity checks across CSV + UDF ETL, `500k × 50k` Parquet joins, SQLite pushdown with FERPA suppression, and Parquet + statistical HTML5 reporting:
+
+<div class="rg-grid">
+  <BenchmarkBar
+    title="W2: 500k x 50k Parquet Join + UDF + Agg"
+    subtitle="Median end-to-end subprocess latency (ms)"
+    entries={[
+      { label: 'Dana v0.7.2 (Zstd Parquet + inlined UDF)', value: 152.8, display: '152.8 ms', highlight: true, note: '99.2 MiB RSS' },
+      { label: 'Polars 2.2.0', value: 280.2, display: '280.2 ms', note: '1.83x slower · 212.4 MiB' },
+      { label: 'Pandas 3.1.1', value: 522.0, display: '522.0 ms', note: '3.42x slower · 252.9 MiB' },
+      { label: 'Python stdlib (CSV mirror)', value: 992.3, display: '992.3 ms', note: '6.49x slower' },
+    ]}
+  />
+  <BenchmarkBar
+    title="W3: 250k SQLite Pushdown + FERPA Privacy"
+    subtitle="Median end-to-end subprocess latency (ms)"
+    entries={[
+      { label: 'Dana v0.7.2 (SQLite pushdown + VM window)', value: 107.8, display: '107.8 ms', highlight: true, note: '22.2 MiB RSS' },
+      { label: 'Python stdlib (sqlite3)', value: 160.3, display: '160.3 ms', note: '1.49x slower' },
+      { label: 'Polars 2.2.0', value: 360.6, display: '360.6 ms', note: '3.35x slower · 98.5 MiB' },
+      { label: 'Pandas 3.1.1', value: 595.0, display: '595.0 ms', note: '5.52x slower · 153.0 MiB' },
+    ]}
+  />
+</div>
+
+## Four Core Design Pillars
+
+<div class="rg-grid">
+  <article class="rg-card">
+    <h3>Native PII &amp; FERPA Tracking</h3>
+    <p>Attach <code>[pii]</code>, <code>[ferpa]</code>, <code>[financial]</code>, or custom tags in schemas. Tags propagate automatically across expressions, filters, joins, and windows; unauthorized sinks fail at compile time.</p>
+  </article>
+  <article class="rg-card">
+    <h3>Unified SQL Pushdown</h3>
+    <p>CSV/TSV/JSONL, Zstd Parquet, Excel <code>.xlsx</code>, embedded SQLite, and native PostgreSQL v3.0 share one typed <code>|&gt;</code> pipeline verified against offline <code>schema.lock</code> snapshots.</p>
+  </article>
+  <article class="rg-card">
+    <h3>Zero UDF Cliff</h3>
+    <p>2,048-row vectorized columnar VM written in Zero-Crate Rust with exact 128-bit <code>Decimal</code> math and pure Dana UDF bytecode inlining.</p>
+  </article>
+  <article class="rg-card">
+    <h3>Formally Verified Core</h3>
+    <p>0-conflict Bison IELR(1) grammar, Lean 4 type soundness &amp; non-interference proofs over Dana Core IR, and a 13-parser zero-crate fuzzer.</p>
+  </article>
+</div>
