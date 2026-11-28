@@ -1,0 +1,63 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Page Not Found — Robert Guss"
+  description="The requested page could not be found."
+  canonicalPath="/404"
+>
+  <section class="nf">
+    <p class="eyebrow">404</p>
+    <h1>Page not found.</h1>
+    <p class="lead">That route doesn't exist on robertguss.com. Head back to the portfolio or sponsors page.</p>
+    <div class="nf-links">
+      <a class="btn-solid" href="/">Home →</a>
+      <a class="btn-outline" href="/#projects">Explore Projects</a>
+      <a class="btn-outline" href="/sponsors">Sponsors</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .nf {
+    padding: 4rem 0 2rem;
+  }
+  .eyebrow {
+    font-family: var(--rg-font-mono);
+    color: var(--rg-accent);
+    margin: 0 0 0.5rem;
+  }
+  .nf h1 {
+    margin: 0;
+    font-size: 2.25rem;
+  }
+  .lead {
+    margin: 0.75rem 0 1.5rem;
+    color: var(--rg-muted);
+    max-width: 52ch;
+  }
+  .nf-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .btn-solid,
+  .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.55rem 0.95rem;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .btn-solid {
+    background: var(--rg-accent);
+    color: #0c0c0b;
+  }
+  .btn-outline {
+    border: 1px solid var(--rg-border-strong);
+    color: var(--rg-text);
+  }
+</style>

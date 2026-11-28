@@ -1,33 +1,45 @@
-# Cloudflare Pages Monorepo Deployment Guide
+# Cloudflare Workers Static Assets & Wrangler Deployment
 
-All five sites live inside this single repository (`robertguss/robertguss-sites`) and deploy independently on **Cloudflare Pages** with zero extra build scripts or external hosts.
+All five sites in `robertguss/robertguss-sites` deploy directly to **Cloudflare Workers Static Assets** via `wrangler deploy`, which uploads each site's `./dist` directory (including `public/_headers`), provisions custom domains on `robertguss.com`, manages Cloudflare DNS records, and issues edge TLS certificates automatically.
 
-Because `robertguss.com` already uses Cloudflare DNS (`adaline.ns.cloudflare.com` / `leif.ns.cloudflare.com`), attaching custom domains in Cloudflare Pages creates/updates the CNAME records automatically.
+## Live Workers & Domains
 
-## 1. Per-Site Cloudflare Pages Settings
+Cloudflare Account: `3be56c3c31972ae39fd3478cdd4eb34f` (`robertguss@gmail.com`)
 
-In the Cloudflare Dashboard (**Workers & Pages → Create → Pages → Connect to Git → `robertguss/robertguss-sites`**), create **5 Pages projects** pointing to the same repository:
-
-| Site / Domain | Pages Project Name | Build Command (from repo root) | Build Output Directory |
+| App | Worker Name | Config | Live Domain(s) |
 | :--- | :--- | :--- | :--- |
-| `https://robertguss.com` | `robertguss-hub` | `pnpm install --frozen-lockfile && pnpm --filter @robertguss/hub build` | `apps/hub/dist` |
-| `https://keel.robertguss.com` | `robertguss-keel` | `pnpm install --frozen-lockfile && pnpm --filter @robertguss/keel build` | `apps/keel/dist` |
-| `https://dana.robertguss.com` | `robertguss-dana` | `pnpm install --frozen-lockfile && pnpm --filter @robertguss/dana build` | `apps/dana/dist` |
-| `https://mo.robertguss.com` | `robertguss-mo` | `pnpm install --frozen-lockfile && pnpm --filter @robertguss/mo build` | `apps/mo/dist` |
-| `https://trusted-ts.robertguss.com` | `robertguss-trusted-ts` | `pnpm install --frozen-lockfile && pnpm --filter @robertguss/trusted-ts build` | `apps/trusted-ts/dist` |
+| `@robertguss/hub` | `robertguss-hub` | [apps/hub/wrangler.jsonc](../apps/hub/wrangler.jsonc) | `https://robertguss.com`, `https://www.robertguss.com` |
+| `@robertguss/keel` | `robertguss-keel` | [apps/keel/wrangler.jsonc](../apps/keel/wrangler.jsonc) | `https://keel.robertguss.com` |
+| `@robertguss/dana` | `robertguss-dana` | [apps/dana/wrangler.jsonc](../apps/dana/wrangler.jsonc) | `https://dana.robertguss.com` |
+| `@robertguss/mo` | `robertguss-mo` | [apps/mo/wrangler.jsonc](../apps/mo/wrangler.jsonc) | `https://mo.robertguss.com` |
+| `@robertguss/trusted-ts` | `robertguss-trusted-ts` | [apps/trusted-ts/wrangler.jsonc](../apps/trusted-ts/wrangler.jsonc) | `https://trusted-ts.robertguss.com` |
 
-### Environment Variables (Set on Each Pages Project)
-- **Root directory:** Leave empty (`/`, repo root) so pnpm resolves `@robertguss/shared` (`workspace:*`).
-- **`NODE_VERSION`:** `24` (or `22` — both match Astro 7 + Starlight cleanly; local build was verified on Node `26.13.1`).
-- **`PNPM_VERSION`:** `10` or `12` (optional; Cloudflare Pages supports Corepack / `pnpm` automatically when `pnpm-lock.yaml` is at root).
+## Deploying Manually from the CLI
 
-## 2. Cutover for `robertguss.com` (Replacing Ghost)
+```sh
+# Build and deploy all 5 sites
+pnpm deploy
 
-1. Deploy `robertguss-hub` first and inspect its `*.pages.dev` preview URL (`/`, `/sponsors`, `/blog`, `/rss.xml`, `/llms.txt`).
-2. Under **robertguss-hub → Custom domains → Set up a custom domain**, add `robertguss.com` (and optionally `www.robertguss.com` with a bulk redirect to `https://robertguss.com`).
-3. Cloudflare DNS currently points `robertguss.com` `A` record to `161.210.93.70` (Ghost). When adding `robertguss.com` to Pages, allow Cloudflare to replace that DNS record with the Pages CNAME—and **wait until Ghost export/backup isn't needed** before shutting down your Ghost server.
-4. Add custom domains (`keel.robertguss.com`, `dana.robertguss.com`, `mo.robertguss.com`, `trusted-ts.robertguss.com`) to each corresponding Pages project.
+# Or build and deploy one site
+pnpm deploy:hub
+pnpm deploy:keel
+pnpm deploy:dana
+pnpm deploy:mo
+pnpm deploy:trusted-ts
+```
 
-## 3. Refreshing GitHub Stats Automatically (Optional)
+Note: When running in an automated script/CI, ensure stdout is non-TTY (e.g. `CI=1 pnpm deploy | cat`) if Wrangler needs to override an existing DNS record without prompting.
 
-Run `pnpm stats` locally or on a scheduled GitHub Action to refresh `packages/shared/src/data/github-stats.json` (total repos, stars, latest release tags) and commit to `main`; Cloudflare Pages rebuilds automatically.
+## Enabling Auto-Deploy on Push to `main` (GitHub Actions)
+
+[.github/workflows/deploy.yml](../.github/workflows/deploy.yml) already runs `pnpm check` and `pnpm build` on every push to `main`. To have it also deploy automatically on push:
+
+1. Create a Cloudflare API Token at `https://dash.cloudflare.com/profile/api-tokens` with:
+   - `Account → Workers Scripts: Edit`
+   - `Account → Account Settings: Read`
+   - `Zone (robertguss.com) → Workers Routes: Edit`, `DNS: Edit`, `Zone: Read`, `SSL and Certificates: Edit`
+2. Add it as a GitHub repository secret named `CLOUDFLARE_API_TOKEN` in `robertguss/robertguss-sites`.
+
+## Refreshing GitHub Stats
+
+Run `pnpm stats` locally to refresh `packages/shared/src/data/github-stats.json` (total public repos, stars, latest release tags), then commit and run `pnpm deploy` (or push to `main`).

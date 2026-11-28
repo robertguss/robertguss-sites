@@ -11,6 +11,12 @@
     "build:dana": "pnpm --filter @robertguss/dana build",
     "build:mo": "pnpm --filter @robertguss/mo build",
     "build:trusted-ts": "pnpm --filter @robertguss/trusted-ts build",
+    "deploy": "pnpm build && pnpm -r deploy",
+    "deploy:hub": "pnpm build:hub && pnpm --filter @robertguss/hub deploy",
+    "deploy:keel": "pnpm build:keel && pnpm --filter @robertguss/keel deploy",
+    "deploy:dana": "pnpm build:dana && pnpm --filter @robertguss/dana deploy",
+    "deploy:mo": "pnpm build:mo && pnpm --filter @robertguss/mo deploy",
+    "deploy:trusted-ts": "pnpm build:trusted-ts && pnpm --filter @robertguss/trusted-ts deploy",
     "check": "pnpm -r check",
     "dev:hub": "pnpm --filter @robertguss/hub dev",
     "dev:keel": "pnpm --filter @robertguss/keel dev",
@@ -19,6 +25,7 @@
     "dev:trusted-ts": "pnpm --filter @robertguss/trusted-ts dev"
   },
   "devDependencies": {
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "wrangler": "^4.169.0"
   }
 }

@@ -1,6 +1,6 @@
 # robertguss-sites
 
-Shared pnpm + Astro + Starlight monorepo powering Robert Guss's open-source portfolio, sponsors hub, and flagship documentation sites on Cloudflare Pages.
+Shared pnpm + Astro + Starlight monorepo powering Robert Guss's open-source portfolio, sponsors hub, and flagship documentation sites on Cloudflare Workers Static Assets.
 
 ## Sites
 
@@ -21,10 +21,11 @@ pnpm install      # install workspace deps
 pnpm stats        # refresh packages/shared/src/data/github-stats.json
 pnpm check        # astro check across all 5 apps
 pnpm build        # build all 5 sites into apps/*/dist
+pnpm deploy       # build and deploy all 5 Workers + custom domains via Wrangler
 ```
 
 ## Operational Docs
 
-- [Cloudflare Pages Monorepo Setup](docs/cloudflare-setup.md)
+- [Cloudflare Workers & Wrangler Deployment](docs/cloudflare-setup.md)
 - [GitHub Profile, Sponsors Copy & Repo Hygiene](docs/github-sponsors-copy.md)
 - [8-Week Launch & Monetization Playbook](docs/launch-playbook.md)
