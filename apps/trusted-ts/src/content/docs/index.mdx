@@ -20,8 +20,8 @@ hero:
 import { Aside } from '@astrojs/starlight/components';
 import BenchmarkBar from '@robertguss/shared/components/BenchmarkBar.astro';
 
-<Aside type="note" title="Pre-1.0 Release (v0.23.0) — Engine Contract v19 / Box Contract v22">
-  `robertguss/trusted-ts` is open source on GitHub (`42/42` external conformance, `91.98%` line coverage, Verus `143`, Lean 4 `0 sorryAx`, Kani `18/18`). Engine and Box contracts evolve cleanly under versioned pre-1.0 numbers.
+<Aside type="note" title="Pre-1.0 Release (v0.25.0) — Engine Contract v20 / Box Contract v24">
+  `robertguss/trusted-ts` is open source on GitHub (`48/48` external conformance, `91.83%` line coverage, Verus `143`, Lean 4 `0 sorryAx`, Kani `18/18`). Engine and Box contracts evolve cleanly under versioned pre-1.0 numbers.
 </Aside>
 
 <div class="rg-stat-row">
@@ -38,8 +38,8 @@ import BenchmarkBar from '@robertguss/shared/components/BenchmarkBar.astro';
     <div class="rg-stat-label">Verus verified · Kani harnesses · Lean 4 (0 sorryAx)</div>
   </div>
   <div class="rg-stat">
-    <div class="rg-stat-value">91.98%</div>
-    <div class="rg-stat-label">Workspace line coverage · 42/42 conformance</div>
+    <div class="rg-stat-value">91.83%</div>
+    <div class="rg-stat-label">Workspace line coverage · 48/48 conformance</div>
   </div>
 </div>
 
@@ -52,12 +52,12 @@ Modern TypeScript applications increasingly combine AI-authored logic with deep 
 <div class="rg-grid">
   <article class="rg-card">
     <h3>1. <code>tts</code> — Strict Engine &amp; Z3 Verifier</h3>
-    <p>Compiles a deterministic, prototype-free TypeScript subset to a <code>41</code>-opcode bytecode VM with zero runtime I/O, buddy-allocated memory regions, instruction-fuel preemption, transactional <code>invariant(state)</code> rollback, and incremental Z3 proofs with SARIF 2.1.0 &amp; SHA-256 certificates.</p>
+    <p>Compiles a deterministic, prototype-free TypeScript subset to a <code>41</code>-opcode bytecode VM with zero runtime I/O, buddy-allocated memory regions, instruction-fuel preemption, transactional <code>invariant(state)</code> rollback, typed <code>Caps.kv</code>/<code>Caps.crypto</code> with label-crossing checks, and incremental Z3 proofs with SARIF 2.1.0 &amp; SHA-256 certificates.</p>
     <a href="/architecture/tts-engine/">Explore tts architecture →</a>
   </article>
   <article class="rg-card">
     <h3>2. <code>tts-box</code> — Durable Host &amp; Capability Boxes</h3>
-    <p>Cross-platform (Linux + macOS) strict actor host serving TLS 1.2/1.3 &amp; mTLS HTTP/1.1, Streamable HTTP MCP <code>2025-03-26</code>, SQLite WAL durability with <code>replay</code>, and Prometheus <code>/metrics</code>—plus Linux Landlock v6, 64-bit <code>seccomp-BPF</code>, and cgroup v2 boxes for unmodified npm packages.</p>
+    <p>Cross-platform (Linux + macOS) strict actor host serving TLS 1.2/1.3 &amp; mTLS HTTP/1.1, WHATWG HTTP SSE streaming (<code>sse</code> &amp; <code>streamBox</code>), Streamable HTTP MCP <code>2025-03-26</code>, SQLite WAL durability + <code>wal_kv</code> + dual-secret <code>crypto[]</code>, checked watch-reload <code>tts-box dev</code>, framework templates (<code>--template=hono|express</code>), and Prometheus <code>/metrics</code>—plus Linux Landlock v6, <code>seccomp-BPF</code>, and cgroup v2 boxes for unmodified npm packages.</p>
     <a href="/architecture/tts-box/">Explore tts-box host →</a>
   </article>
 </div>

@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { getStarlightAnalyticsHead } from '@robertguss/shared/data/analytics';
 
 export default defineConfig({
   site: 'https://keel.robertguss.com',
@@ -40,6 +41,7 @@ export default defineConfig({
             content: 'Keel Data Stack — 18 single-binary Rust CLIs for data, auditing & ML',
           },
         },
+        ...getStarlightAnalyticsHead('PUBLIC_CF_BEACON_KEEL'),
       ],
       customCss: ['@robertguss/shared/styles/starlight-theme.css', './src/styles/accent.css'],
       components: {

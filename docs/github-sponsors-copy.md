@@ -44,12 +44,20 @@ Update pins on `https://github.com/robertguss`:
 - **$1,500/mo — Corporate Partner (5 slots):** Prominent logo across `robertguss.com`, all 4 docs landing pages/footers, flagship READMEs + quarterly technical check-in.
 - **$3,000/mo — Premier / Title Sponsor (2 slots):** Top logo across every site and flagship README + monthly architecture/roadmap sync + priority triage.
 
-## 4. Remaining Repo Hygiene Checklist
+## 4. Repo Hygiene Status
 
-- **Sync `.github/FUNDING.yml` on skipped dirty repos** (`mo`, `trusted-ts`, `modb`, `mobrowse`, `loadkeel`, `vellum`, `homebrew-tap`) once their active work is committed:
+### Completed
+- [x] Tagged and published **`keel-stack` `v0.1.0`** (`https://github.com/robertguss/keel-stack/releases/tag/v0.1.0`).
+- [x] Synced `~/code/mo/README.md` status line to **`v0.6.0`** and linked `https://mo.robertguss.com`.
+- [x] Added `.github/FUNDING.yml` across `mo`, `homebrew-tap`, `mobrowse`, `keel-stack`, `dana`, `arvo`, `motet`, `mosh`, `Astro-Theme-Creek`, `claude-code-toolkit`, `bmad_automated`, and the clean `*keel` repos.
+
+### Still Pending (Local Cleanups & Manual GitHub Actions)
+- **Sync `.github/FUNDING.yml` on remaining local repos once active work / branches are settled** (`modb` `[behind 1]`, `vellum` on `fix/mobile-responsive-ui`, `loadkeel` with dirty edits, and `trusted-ts` with dirty/behind state):
   ```sh
   ./scripts/sync-funding.sh
   ```
-- **Sync `mo/README.md` status line:** Update `v0.3.0 (pre-release)` in `~/code/mo/README.md` to match latest release `v0.4.2` once your current branch changes are committed.
-- **Older `mo` experiment repos:** Consider updating `mo-lang` and `mo-v2` READMEs with a top callout pointing visitors to `https://github.com/robertguss/mo` and `https://mo.robertguss.com` (or archiving `mo-lang` if superseded).
-- **Publish `keel-stack` release tag (`v0.1.0`)** so GitHub Releases displays a version badge on `keel-stack` alongside the individual `*keel` tools.
+- **GitHub Profile & Sponsors Dashboard (Manual):**
+  - Run `gh auth refresh -h github.com -s user` + `PATCH /user` (Section 1 above) or update Bio & Website at `https://github.com/settings/profile`.
+  - Set the 6 pinned repositories (Section 2 above).
+  - Paste Section 3 copy & tiers into `https://github.com/sponsors/robertguss/dashboard`.
+- **Older `mo` experiment repos:** Consider adding a top callout to `mo-lang` and `mo-v2` READMEs pointing visitors to `https://github.com/robertguss/mo` and `https://mo.robertguss.com`, and adding a `.gitattributes` linguist override on `robertguss/mo` so `.mo` files aren't misclassified as Motoko.

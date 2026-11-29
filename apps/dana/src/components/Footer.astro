@@ -1,9 +1,11 @@
 ---
 import Default from '@astrojs/starlight/components/Footer.astro';
+import UpdatesStrip from '@robertguss/shared/components/UpdatesStrip.astro';
 import SponsorBanner from '@robertguss/shared/components/SponsorBanner.astro';
 import EcosystemNav from '@robertguss/shared/components/EcosystemNav.astro';
 ---
 
 <Default />
+<UpdatesStrip repo="robertguss/dana" label="Dana" />
 <SponsorBanner projectName="Dana" />
 <EcosystemNav current="dana" />

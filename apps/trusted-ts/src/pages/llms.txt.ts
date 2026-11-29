@@ -1,6 +1,6 @@
 export async function GET() {
   const lines = [
-    '# Trusted TS (v0.23.0 — Engine Contract v19 / Box Contract v22)',
+    '# Trusted TS (v0.25.0 — Engine Contract v20 / Box Contract v24)',
     '',
     '> A TypeScript engine for running code nobody has read: preemptible Z3-verified actors (`tts`) paired with Linux Landlock/seccomp/cgroup v2 capability boxes and a durable HTTPS/mTLS/MCP host (`tts-box`).',
     '',

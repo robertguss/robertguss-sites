@@ -7,8 +7,9 @@ The `dana` executable bundles the compiler, vectorized columnar VM, SQL pushdown
 
 | Command | Role |
 | --- | --- |
-| `dana check FILE...` | Type-check schemas, sensitivity tags, capability signatures, and `dana.policy` ceilings offline. |
-| `dana run FILE [-- ARGS]` | Execute a `.dana` pipeline with explicit `--db`, `--local-http`, or filesystem capability grants. |
+| `dana check [--json] FILE...` | Type-check schemas, sensitivity tags, capability signatures, and `dana.policy` ceilings offline. |
+| `dana run [--json] FILE [-- ARGS]` | Execute a `.dana` pipeline with explicit `--db`, `--local-http`, or filesystem capability grants. |
+| `dana kernel` | Start a reactive, privacy-redacted loopback HTTP/JSON kernel for notebooks and tooling. |
 | `dana test PATH` | Run inline `examples` and `test` blocks on the vectorized VM (and optionally `--oracle`). |
 | `dana format FILE...` | Canonical formatter (`--check` in CI). |
 | `dana explain --dialect sqlite\|postgres FILE` | Print logical plan, optimized plan, parameterized SQL pushdown split, and sensitivity provenance. |

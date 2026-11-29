@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { getStarlightAnalyticsHead } from '@robertguss/shared/data/analytics';
 
 export default defineConfig({
   site: 'https://dana.robertguss.com',
@@ -40,6 +41,7 @@ export default defineConfig({
             content: 'Dana — AI-first language for fast, private, database-native data engineering',
           },
         },
+        ...getStarlightAnalyticsHead('PUBLIC_CF_BEACON_DANA'),
       ],
       customCss: ['@robertguss/shared/styles/starlight-theme.css', './src/styles/accent.css'],
       components: {

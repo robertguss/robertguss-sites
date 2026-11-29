@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { getStarlightAnalyticsHead } from '@robertguss/shared/data/analytics';
 
 export default defineConfig({
   site: 'https://mo.robertguss.com',
@@ -40,6 +41,7 @@ export default defineConfig({
             content: 'Mo Ecosystem — A language and pure safe Rust runtime for calm living software',
           },
         },
+        ...getStarlightAnalyticsHead('PUBLIC_CF_BEACON_MO'),
       ],
       customCss: ['@robertguss/shared/styles/starlight-theme.css', './src/styles/accent.css'],
       components: {

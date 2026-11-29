@@ -1,0 +1,86 @@
+---
+interface Props {
+  repo?: string;
+  label?: string;
+}
+
+const { repo, label } = Astro.props;
+const releasesHref = repo ? `https://github.com/${repo}/releases` : 'https://github.com/robertguss';
+const releasesText = repo ? `Watch ${repo.split('/')[1]} Releases ↗` : 'Watch GitHub Releases ↗';
+---
+
+<aside class="rg-updates-strip" aria-label="Stay updated on releases and writing">
+  <div class="rg-updates-copy">
+    <p class="rg-updates-eyebrow">Follow Releases &amp; Benchmarks</p>
+    <p class="rg-updates-desc">
+      {label
+        ? `Follow ${label} releases, reproducible benchmarks, and release notes.`
+        : 'Subscribe via RSS, watch GitHub releases, or follow updates on X.'}
+    </p>
+  </div>
+  <nav class="rg-updates-actions" aria-label="Release subscription links">
+    <a class="rg-update-btn" href="https://robertguss.com/rss.xml">
+      Subscribe via RSS
+    </a>
+    <a class="rg-update-btn" href={releasesHref} target="_blank" rel="noopener">
+      {releasesText}
+    </a>
+    <a class="rg-update-btn" href="https://x.com/_robguss" target="_blank" rel="noopener">
+      Follow @_robguss ↗
+    </a>
+  </nav>
+</aside>
+
+<style>
+  .rg-updates-strip {
+    margin-top: 2rem;
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--rg-border, #262624);
+    border-radius: var(--rg-radius, 10px);
+    background: var(--rg-surface-2, #1b1b19);
+    color: var(--rg-text, #f5f5f4);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.9rem 1.25rem;
+  }
+  .rg-updates-copy {
+    min-width: 0;
+  }
+  .rg-updates-eyebrow {
+    margin: 0 0 0.2rem 0;
+    font-family: var(--rg-font-mono, monospace);
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--rg-accent, #f59e0b);
+  }
+  .rg-updates-desc {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--rg-text-muted, #a8a29e);
+  }
+  .rg-updates-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .rg-update-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.45rem 0.85rem;
+    border-radius: 7px;
+    border: 1px solid var(--rg-border-strong, #383834);
+    background: var(--rg-surface, #141413);
+    color: var(--rg-text, #f5f5f4);
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .rg-update-btn:hover {
+    border-color: var(--rg-accent, #f59e0b);
+    color: var(--rg-accent, #f59e0b);
+  }
+</style>

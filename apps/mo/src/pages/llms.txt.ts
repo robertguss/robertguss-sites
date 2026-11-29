@@ -2,7 +2,7 @@ import { moEcosystemItems } from '@robertguss/shared/data/projects';
 
 export async function GET() {
   const lines = [
-    '# Mo Ecosystem (v0.4.2)',
+    '# Mo Ecosystem (v0.6.0)',
     '',
     '> An open-source programming language and single-binary runtime for living software, implemented in 100% pure safe Rust (#![forbid(unsafe_code)]).',
     '',

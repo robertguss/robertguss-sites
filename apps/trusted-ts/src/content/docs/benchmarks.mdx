@@ -1,24 +1,30 @@
 ---
 title: Benchmarks & Verification Scorecard
-description: Measured latency, actor RSS density, ReDoS speedups, SIGHUP reload, WAL durability, coverage, and formal proof gates through v0.23.0.
+description: Measured latency, actor RSS density, ReDoS speedups, KV/Crypto/SSE throughput, dev watch-reload, coverage, and formal proof gates through v0.25.0.
 ---
 
 import BenchmarkBar from '@robertguss/shared/components/BenchmarkBar.astro';
 
 All benchmarks are measured against locked `--release` builds (`target/release/tts` and `target/release/tts-box`) on Linux `6.12.115` `x86_64` (AMD EPYC 9554P, 31 GiB RAM).
 
-## Verification Scorecard (`v0.23.0`)
+## Verification Scorecard (`v0.25.0`)
 
 | Gate | Measured Result |
 | --- | --- |
-| **External Conformance (`trusted-ts-checks`)** | **42 / 42 PASS** |
-| **Workspace Line Coverage (`cargo llvm-cov`)** | **91.98% lines** (`91.59%` functions, `89.40%` regions; gate `>= 90%`) |
-| **Core Architecture Budget (`cargo atlas`)** | **47,731 / 50,500 token-lines** (`2,769` headroom; `0` violations) |
+| **External Conformance (`trusted-ts-checks`)** | **48 / 48 PASS** |
+| **Workspace Line Coverage (`cargo llvm-cov`)** | **91.83% lines** (gate `>= 90%`) |
+| **Core Architecture Budget (`cargo atlas`)** | **49,002 / 50,500 token-lines** (`1,498` headroom; `0` violations) |
 | **Verus Kernel Proofs** | **143 verified** (`0` errors) |
 | **Lean 4 Proofs** | **Verified (`0 sorryAx`)** |
 | **Kani Bounded Model Checking** | **18 / 18 harnesses verified** (`0` failures) |
 | **Protocol Modeling (`@tsmodel`)** | **6 / 6 specs passing** (`0` stale anchors) |
-| **Differential & Red-Team Fuzz Suite** | **5 / 5 passed (`1.19s`)** (`180` seeded RegExp/URI/Base64 turns, `0` divergences) |
+| **Differential & Red-Team Fuzz Suite (`v0.23.0`)** | **5 / 5 passed (`1.19s`)** (`180` seeded RegExp/URI/Base64 turns, `0` divergences) |
+
+## Slice 24–25 Benchmarks (`v0.24.0`–`v0.25.0`)
+
+- **WHATWG HTTP SSE Streaming (`v0.25.0`, `100` events/stream):** Declarative actor `sse` achieves **`0.849 ms` first-byte `p50` (`54,167 events/s`)**; live sandboxed box `streamBox` relay achieves **`0.969 ms` first-byte `p50` (`55,750 events/s`)** under Landlock + seccomp `net: false`.
+- **Checked Watch-Reload (`tts-box dev`, `v0.25.0`):** Actor `.ts` checked reload in **`683.1 ms` `p50`** (`tts check` + atomic server swap preserving `--db` WAL state); Linux box `app/*.ts` fast-sync (`audit --offline` + staging + `.stamp`) in **`402.1 ms` `p50`** without re-running `npm ci`.
+- **`Caps.kv` &amp; `Caps.crypto` (`v0.24.0`):** In-memory `kv.put` at **`0.294 ms` `p50` (`2,761 req/s`)**; dual-secret `prevEnv` `hmacVerify` at **`0.275 ms` `p50`**; durable `synchronous = FULL` SQLite `wal_kv` `put` at **`8.262 ms` `p50`**.
 
 ## Actor Memory Density & Preemption Fairness
 

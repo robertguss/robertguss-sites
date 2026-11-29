@@ -16,27 +16,43 @@ Supported pushdown stages include:
 
 ## Inspecting Pushdown & Provenance (`dana explain`)
 
-Run `dana explain --dialect sqlite` (or `postgres`) to inspect the exact split between database SQL and the local VM, alongside step-by-step sensitivity provenance:
+Run `dana explain --dialect sqlite` (or `postgres`) to inspect the exact split between database SQL and the local VM, alongside step-by-step sensitivity provenance. Below is real output from `dana explain --dialect sqlite examples/enrollment-report.dana` (`dana v0.7.3`):
 
 ```text
-[SQL PUSHDOWN -> sqlite] (db=Registrar, bind=__dana_pushdown_0, ops=[SourceDB(StudentEnrollment) -> Filter -> Select(...) -> Derive([age_band])])
-  SELECT "student_id" AS "student_id", "department" AS "department", "term_seq" AS "term_seq",
-         "age_years" AS "age_years", "grade_points" AS "grade_points",
-         (CASE WHEN ("age_years" < ?) THEN ? WHEN ("age_years" < ?) THEN ? WHEN ("age_years" < ?) THEN ? ELSE ? END) AS "age_band"
-  FROM "StudentEnrollment"
-  WHERE ("active?" AND ("term_year" >= ?))
-
+== fn program_term_metrics ==
+-- plan #0 (dialect: sqlite) --
+[LOGICAL PLAN]
+  Drop([__win_2])
+    Derive([headcount_change])
+      Window([__win_2])
+        Sort([program:Asc, term_start:Asc])
+          SuppressSmallGroups(min=5, mode=Drop)
+            HashAggregate([students:CountDistinct, avg_gpa:Mean])
+              GroupBy([program, term, term_start])
+                HashJoin(InnerMany, on=[student_id])
+                  Select([student_id, program])
+                    Filter
+                      SourceDB(Student)
+                  SourceDB(CourseEnrollment)
+[SQL PUSHDOWN -> sqlite] (db=Seminary, bind=__dana_pushdown_0, ops=[SourceDB(Student) -> Filter -> Select([student_id, program]) -> SourceDB(CourseEnrollment) -> Join(InnerMany)])
+  SELECT "_jl1"."student_id" AS "student_id", "_jl1"."program" AS "program", "_jr2"."term" AS "term", "_jr2"."term_start" AS "term_start", "_jr2"."credits" AS "credits", "_jr2"."grade_points" AS "grade_points" FROM (SELECT "student_id" AS "student_id", "program" AS "program" FROM "Student" WHERE "active?") AS "_jl1" INNER JOIN (SELECT "student_id" AS "student_id", "term" AS "term", "term_start" AS "term_start", "credits" AS "credits", "grade_points" AS "grade_points" FROM "CourseEnrollment") AS "_jr2" ON ("_jl1"."student_id" = "_jr2"."student_id")
+[PARAMETERS] (none)
+[PUSHDOWN BOUNDARY: grouped ExecPlan summarize under suppress_small_groups preserves first-seen order unless followed by total sort]
 [LOCAL VM SUFFIX]
-  Window([rolling_3t_gpa])
-    Sort([department:Asc, age_band:Asc, term_seq:Asc])
-      SuppressSmallGroups(min=5, mode=Drop)
-        HashAggregate([students:CountDistinct, enrollments:Count, avg_gpa:Mean])
-
+  Drop([__win_2])
+    Derive([headcount_change])
+      Window([__win_2])
+        Sort([program:Asc, term_start:Asc])
+          SuppressSmallGroups(min=5, mode=Drop)
+            HashAggregate([students:CountDistinct, avg_gpa:Mean])
+              GroupBy([program, term, term_start])
+                SourceExpr
 [SENSITIVITY PROVENANCE]
-  ENTER SourceDB(StudentEnrollment): tags=[ferpa, pii]
-  DROP_COL Select(...): removed tagged cols [student_email:[pii]]
-  BUCKET Derive(age_band <- age_years): tags=[ferpa], bucketed=true
-  PROPAGATE Summarize: row_tags=[ferpa, pii]
-  CLEAR SuppressSmallGroups(min=5, mode=Drop): cleared [ferpa, pii]
+  ENTER SourceDB(Student): tags=[pii], cols=[student_id:[pii], email:[pii]], row_tags=[]
+  DROP_COL Select([student_id, program]): removed tagged cols [email:[pii]]
+  ENTER SourceDB(CourseEnrollment): tags=[ferpa, pii], cols=[student_id:[pii], grade_points:[ferpa]], row_tags=[]
+  PROPAGATE Join(InnerMany, on=[student_id]): key tags [pii] -> row_tags=[pii]
+  PROPAGATE Summarize: row_tags=[pii], aggs=[students(CountDistinct,Blending)=[pii], avg_gpa(Mean,Blending)=[ferpa, pii]]
+  CLEAR SuppressSmallGroups(min=5, mode=Drop): cleared [ferpa, pii] (remaining=[])
   OUTPUT: PUBLIC (no sensitivity tags remaining)
 ```

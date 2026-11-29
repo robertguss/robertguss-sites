@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import UpdatesStrip from '@robertguss/shared/components/UpdatesStrip.astro';
 import SponsorBanner from '@robertguss/shared/components/SponsorBanner.astro';
 
 const posts = (await getCollection('blog')).sort(
@@ -40,6 +41,7 @@ const posts = (await getCollection('blog')).sort(
     ))}
   </div>
 
+  <UpdatesStrip />
   <SponsorBanner />
 </BaseLayout>
 

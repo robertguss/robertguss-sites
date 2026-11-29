@@ -1,6 +1,6 @@
 export async function GET() {
   const lines = [
-    '# Dana (v0.7.2)',
+    '# Dana (v0.7.3)',
     '',
     '> An open-source, AI-first programming language for fast, private, database-native data work.',
     '',

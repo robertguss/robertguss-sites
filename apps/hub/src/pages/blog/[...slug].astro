@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import UpdatesStrip from '@robertguss/shared/components/UpdatesStrip.astro';
 import SponsorBanner from '@robertguss/shared/components/SponsorBanner.astro';
 
 export async function getStaticPaths() {
@@ -38,6 +39,7 @@ const { Content } = await render(post);
     </div>
   </article>
 
+  <UpdatesStrip />
   <SponsorBanner />
 </BaseLayout>
 

@@ -7,10 +7,12 @@
     "./data/sponsors": "./src/data/sponsors.ts",
     "./data/projects": "./src/data/projects.ts",
     "./data/keel-tools": "./src/data/keel-tools.ts",
+    "./data/analytics": "./src/data/analytics.ts",
     "./data/github-stats.json": "./src/data/github-stats.json",
     "./styles/tokens.css": "./src/styles/tokens.css",
     "./styles/starlight-theme.css": "./src/styles/starlight-theme.css",
     "./components/SponsorBanner.astro": "./src/components/SponsorBanner.astro",
+    "./components/UpdatesStrip.astro": "./src/components/UpdatesStrip.astro",
     "./components/EcosystemNav.astro": "./src/components/EcosystemNav.astro",
     "./components/CopyCommand.astro": "./src/components/CopyCommand.astro",
     "./components/BenchmarkBar.astro": "./src/components/BenchmarkBar.astro"

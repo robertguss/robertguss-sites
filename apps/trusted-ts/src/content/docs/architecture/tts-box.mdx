@@ -1,6 +1,6 @@
 ---
-title: tts-box Host & Sandboxes (Contract v22)
-description: Linux Landlock/seccomp/cgroup v2 isolation for npm packages alongside a durable TLS/mTLS, HTTP, MCP, and SQLite WAL host.
+title: tts-box Host & Sandboxes (Contract v24)
+description: Linux Landlock/seccomp/cgroup v2 isolation for npm packages alongside a durable TLS/mTLS, HTTP/SSE, MCP, SQLite wal_kv, and edge-crypto host.
 ---
 
 `tts-box` wraps strict `tts` gatekeeper actors around unmodified npm packages (such as Hono or Express bridges) and durable HTTP/MCP endpoints.
@@ -15,5 +15,8 @@ description: Linux Landlock/seccomp/cgroup v2 isolation for npm packages alongsi
 
 - **HTTP/1.1, TLS 1.2/1.3 & Mutual TLS:** `listen[].tls` / `clientCa` with `O_NOFOLLOW` non-symlink & permission checks, TLS-only `hsts`, longest-segment `listen[].routes` with per-route `auth` & `rateLimit` overrides, `parse: "json"` or `"base64"`, `bodyBase64`, spoof-proof `trustedProxies`, header-stage `allowCidrs`, and zero-downtime fail-closed `SIGHUP` reload of TLS PEMs + CIDRs.
 - **Edge Security & Resilience:** Constant-time dual-secret `bearer` and `hmac-sha256` auth (`env`/`prevEnv` stripped at the host edge), `listen[].cors`, `maxBodyBytes` (`413`), shared/per-IP `rateLimit` (`429`), post-DNS SSRF/IMDS blocking, `http[].keepAlive`, idempotent `http[].retry`, and `http[].circuitBreaker`.
-- **Streamable HTTP MCP (`2025-03-26`) & Admin Telemetry:** Stateful `Mcp-Session-Id` + loopback `Origin` guards, `/healthz`, `/readyz`, 23-family Prometheus `/metrics`, W3C `traceparent` + `X-Request-Id`, and secret-redacted `--log-format=json`.
-- **Write-Before-Effect SQLite WAL:** Atomic `synchronous = FULL` WAL commits + `schedule[]` tick watermarks before outbound effects, non-blocking `limits.compactEvery`, `wal status`/`backup`/`verify`/`compact`, and deterministic `tts-box replay`.
+- **Streamable HTTP MCP (`2025-03-26`) & Admin Telemetry:** Stateful `Mcp-Session-Id` + loopback `Origin` guards, `/healthz`, `/readyz`, 28-family Prometheus `/metrics` (including `tts_box_kv_*`, `tts_box_crypto_ops_total`, and `tts_box_sse_*`), W3C `traceparent` + `X-Request-Id`, and secret-redacted `--log-format=json`.
+- **Write-Before-Effect SQLite WAL & Durable `wal_kv`:** Atomic `synchronous = FULL` WAL commits + `schedule[]` tick watermarks, durable `kv[]` stores (`0..=64` stores with UTF-8 byte limits & prefix scans via SQLite `wal_kv` or in-memory fallback), non-blocking `limits.compactEvery`, `wal status`/`backup`/`verify`/`compact`, and deterministic `tts-box replay`.
+- **Edge-Isolated `crypto[]` (`hmac-sha256`):** Top-level `0..=64` grants with `env` + optional `prevEnv` dual-secret rotation and `allowLabels`, providing constant-time `ctEqual`, `sha256`, `hmacSign`, and `hmacVerify` backed by `tts_kernel::crypto` while scrubbing secrets from child processes, logs, and debug output.
+- **WHATWG HTTP SSE Streaming (`sse` & `streamBox`):** Declarative actor SSE streams (`{ status, headers?, sse: [...] }`) and live sandboxed box streaming relay (`{ status, headers?, streamBox: { box, fn, args } }`) supporting `async function*` generators and `Response(ReadableStream)` over bounded NDJSON pipes under Landlock + seccomp `net: false`.
+- **Framework Templates & Checked Watch-Reload (`tts-box dev`):** `tts-box init <dir> --template=hono|express` scaffolds 6 verified app + box files (`policy.ts`, `policy.test.ts`, `manifest.json`, `box/adapter.mjs`, `box/app/{routes,server}.ts`, `README.md`), while `tts-box dev` runs `tts check` on every edit before live swap (`683.1 ms` p50 actor reload; `402.1 ms` p50 Linux box `app/*.ts` fast-sync without re-running `npm ci`).

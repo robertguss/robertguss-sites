@@ -1,5 +1,6 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import { getStarlightAnalyticsHead } from '@robertguss/shared/data/analytics';
 
 export default defineConfig({
   site: 'https://trusted-ts.robertguss.com',
@@ -40,6 +41,7 @@ export default defineConfig({
             content: 'Trusted TS — Preemptible Z3-verified TypeScript actors with Landlock/seccomp sandboxes',
           },
         },
+        ...getStarlightAnalyticsHead('PUBLIC_CF_BEACON_TRUSTED_TS'),
       ],
       customCss: ['@robertguss/shared/styles/starlight-theme.css', './src/styles/accent.css'],
       components: {
@@ -56,8 +58,8 @@ export default defineConfig({
         {
           label: 'Architecture & Contracts',
           items: [
-            { label: 'tts Engine & VM (Contract v19)', slug: 'architecture/tts-engine' },
-            { label: 'tts-box Host & Sandboxes (Contract v22)', slug: 'architecture/tts-box' },
+            { label: 'tts Engine & VM (Contract v20)', slug: 'architecture/tts-engine' },
+            { label: 'tts-box Host & Sandboxes (Contract v24)', slug: 'architecture/tts-box' },
             { label: 'Formal Verification & Security Model', slug: 'architecture/formal-verification' },
           ],
         },

@@ -1,11 +1,13 @@
 ---
-title: tts Engine & VM (Contract v19)
-description: 41-opcode bytecode VM, buddy memory regions, preemptive fuel accounting, linear-time RegExp, CPS async workflows, and invariant rollback.
+title: tts Engine & VM (Contract v20)
+description: 41-opcode bytecode VM, buddy memory regions, preemptive fuel accounting, linear-time RegExp, CPS async workflows, typed Caps.kv/Caps.crypto, and invariant rollback.
 ---
 
 `tts` compiles a deterministic, prototype-free TypeScript subset into a **41-opcode bytecode VM** (strictly within a 45-opcode verification ceiling) with **zero runtime syscalls or I/O**.
 
-## Key Engine Capabilities (Engine Contract v19)
+## Key Engine Capabilities (Engine Contract v20)
+
+- **Typed `Caps.kv` &amp; `Caps.crypto` capabilities (v20):** Structured capability operations with `from: "kv"` / `from: "crypto"` continuation envelopes, `__label` crossing taint enforcement against `kv[].allowLabels` &amp; `crypto[].allowLabels`, `tts sim` continuation driving, `KV` &amp; `Crypto` columns in `tts prove --cert`, and `tts-prove-cache-v10` while keeping the `41`-opcode VM ceiling unchanged.
 
 - **Preemptive isolation on 1 OS thread:** Each live actor executes inside its own power-of-two buddy-allocated virtual memory region capped by `--cap` and `--alloc`, with instruction-fuel preemption so hostile infinite loops cannot starve neighbors.
 - **Linear-time ReDoS-proof `RegExp`:** Regex literals compile to bounded `<= 256`-state Thompson NFAs executed in a fuel-metered PikeVM (`i`/`g`/`m`/`s`, up to 9 captures, `.test()`, `.match()`, `.replace()`, `.split()`), making catastrophic backtracking impossible.
