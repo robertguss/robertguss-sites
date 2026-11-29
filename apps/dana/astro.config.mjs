@@ -19,6 +19,28 @@ export default defineConfig({
         { icon: 'github', label: 'GitHub', href: 'https://github.com/robertguss/dana' },
         { icon: 'x.com', label: 'X', href: 'https://x.com/_robguss' },
       ],
+      head: [
+        { tag: 'meta', attrs: { property: 'og:image', content: 'https://dana.robertguss.com/og.png' } },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+        {
+          tag: 'meta',
+          attrs: {
+            property: 'og:image:alt',
+            content: 'Dana — AI-first language for fast, private, database-native data engineering',
+          },
+        },
+        { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+        { tag: 'meta', attrs: { name: 'twitter:site', content: '@_robguss' } },
+        { tag: 'meta', attrs: { name: 'twitter:image', content: 'https://dana.robertguss.com/og.png' } },
+        {
+          tag: 'meta',
+          attrs: {
+            name: 'twitter:image:alt',
+            content: 'Dana — AI-first language for fast, private, database-native data engineering',
+          },
+        },
+      ],
       customCss: ['@robertguss/shared/styles/starlight-theme.css', './src/styles/accent.css'],
       components: {
         Footer: './src/components/Footer.astro',

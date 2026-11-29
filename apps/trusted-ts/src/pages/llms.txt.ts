@@ -12,6 +12,7 @@ export async function GET() {
     '- [tts-box Durable Host & Sandboxes](https://trusted-ts.robertguss.com/architecture/tts-box/)',
     '- [Formal Verification (Verus, Lean 4, Kani, Z3)](https://trusted-ts.robertguss.com/architecture/formal-verification/)',
     '- [Benchmarks & Verification Scorecard](https://trusted-ts.robertguss.com/benchmarks/)',
+    '- [Verified Escrow CLI Walkthrough](https://trusted-ts.robertguss.com/demos/escrow-walkthrough/)',
     '- [Reference Services](https://trusted-ts.robertguss.com/guides/reference-services/)',
     '- [Sponsor Robert Guss](https://robertguss.com/sponsors)',
   ];

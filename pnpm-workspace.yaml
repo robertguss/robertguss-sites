@@ -3,6 +3,7 @@ packages:
   - "apps/*"
 allowBuilds:
   esbuild: true
+  sharp: true
   workerd: true
 minimumReleaseAgeExclude:
   - "@cloudflare/workers-utils@0.58.0"

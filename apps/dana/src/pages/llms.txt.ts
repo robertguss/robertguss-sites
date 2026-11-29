@@ -14,6 +14,7 @@ export async function GET() {
     '- [Privacy & FERPA Model](https://dana.robertguss.com/guides/privacy-and-ferpa/)',
     '- [SQL Pushdown (SQLite & PostgreSQL)](https://dana.robertguss.com/guides/sql-pushdown/)',
     '- [Analytics, Stats & Reports](https://dana.robertguss.com/guides/analytics-and-reports/)',
+    '- [Live HTML Telemetry Report Demo](https://dana.robertguss.com/demos/telemetry-report.html)',
     '- [Benchmarks vs. Python, Pandas & Polars](https://dana.robertguss.com/benchmarks/)',
     '- [CLI Reference](https://dana.robertguss.com/reference/cli/)',
     '- [Architecture, Formal Proofs & AI Evals](https://dana.robertguss.com/reference/architecture-and-proofs/)',

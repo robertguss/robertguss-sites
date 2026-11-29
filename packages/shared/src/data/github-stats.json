@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-28T13:09:47.190Z",
+  "generatedAt": "2026-11-29T16:07:54.147Z",
   "profile": {
     "login": "robertguss",
     "name": "Robert Guss",
     "followers": 214,
-    "publicRepos": 467,
-    "publicSourceRepos": 121,
+    "publicRepos": 471,
+    "publicSourceRepos": 125,
     "totalStars": 579,
     "keelStars": 1
   },
@@ -14,10 +14,10 @@
       "name": "keel-stack",
       "stars": 0,
       "forks": 0,
-      "pushedAt": "2026-11-28T12:59:13Z",
+      "pushedAt": "2026-11-29T16:07:37Z",
       "description": "Hub, architecture guide, unified installer, and AI agent skills bundle for the 18-tool Rust Keel Data Stack.",
       "homepageUrl": "https://keel.robertguss.com",
-      "latestRelease": null,
+      "latestRelease": "v0.1.0",
       "visibility": "public"
     },
     "runkeel": {
@@ -204,30 +204,30 @@
       "name": "dana",
       "stars": 0,
       "forks": 0,
-      "pushedAt": "2026-11-28T12:59:10Z",
+      "pushedAt": "2026-11-28T18:35:57Z",
       "description": "An AI-first programming language for fast, private, database-native data work",
       "homepageUrl": "https://dana.robertguss.com",
-      "latestRelease": "v0.7.2",
+      "latestRelease": "v0.7.3",
       "visibility": "public"
     },
     "mo": {
       "name": "mo",
       "stars": 0,
       "forks": 0,
-      "pushedAt": "2026-11-28T11:15:52Z",
+      "pushedAt": "2026-11-28T18:40:05Z",
       "description": "An open-source programming language and single-binary runtime for living software, built in 100% pure safe Rust.",
       "homepageUrl": "https://mo.robertguss.com",
-      "latestRelease": "v0.4.2",
+      "latestRelease": "v0.6.0",
       "visibility": "public"
     },
     "arvo": {
       "name": "arvo",
       "stars": 0,
       "forks": 0,
-      "pushedAt": "2026-11-28T12:59:14Z",
+      "pushedAt": "2026-11-29T02:39:41Z",
       "description": "A calm, batteries-included web framework for Mo (SQLite + Inertia v2 + React + durable jobs)",
       "homepageUrl": "https://mo.robertguss.com/ecosystem/arvo/",
-      "latestRelease": "v0.2.2",
+      "latestRelease": "v0.7.0",
       "visibility": "public"
     },
     "modb": {
@@ -254,20 +254,20 @@
       "name": "mosh",
       "stars": 0,
       "forks": 0,
-      "pushedAt": "2026-11-28T12:59:11Z",
+      "pushedAt": "2026-11-29T16:03:09Z",
       "description": "Minimal, deterministic-first AI coding agent harness built natively in Mo, MoDB, Arvo, and pure safe Rust",
       "homepageUrl": "https://mo.robertguss.com/ecosystem/apps-and-agents/",
-      "latestRelease": "v0.1.0",
+      "latestRelease": "v0.3.0",
       "visibility": "public"
     },
     "mobrowse": {
       "name": "mobrowse",
       "stars": 0,
       "forks": 0,
-      "pushedAt": "2026-11-28T11:46:50Z",
+      "pushedAt": "2026-11-28T19:47:19Z",
       "description": "A web browser engine built from scratch in Mo — headless/agent browser, live canvas viewer, and zero-socket Arvo E2E test driver.",
       "homepageUrl": "https://mo.robertguss.com/ecosystem/apps-and-agents/",
-      "latestRelease": "v0.7.0",
+      "latestRelease": "v0.9.0",
       "visibility": "public"
     },
     "vellum": {
@@ -284,17 +284,17 @@
       "name": "trusted-ts",
       "stars": 0,
       "forks": 0,
-      "pushedAt": "2026-11-28T12:44:03Z",
+      "pushedAt": "2026-11-29T15:42:24Z",
       "description": "A TypeScript engine for running code nobody has read",
       "homepageUrl": "https://trusted-ts.robertguss.com",
-      "latestRelease": "v0.23.0",
+      "latestRelease": "v0.25.0",
       "visibility": "public"
     },
     "homebrew-tap": {
       "name": "homebrew-tap",
       "stars": 0,
       "forks": 0,
-      "pushedAt": "2026-11-28T12:27:38Z",
+      "pushedAt": "2026-11-29T02:38:08Z",
       "description": "Homebrew tap for Dana and related tools",
       "homepageUrl": "https://robertguss.com",
       "latestRelease": null,

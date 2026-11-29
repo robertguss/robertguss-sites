@@ -19,6 +19,28 @@ export default defineConfig({
         { icon: 'github', label: 'GitHub', href: 'https://github.com/robertguss/keel-stack' },
         { icon: 'x.com', label: 'X', href: 'https://x.com/_robguss' },
       ],
+      head: [
+        { tag: 'meta', attrs: { property: 'og:image', content: 'https://keel.robertguss.com/og.png' } },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+        {
+          tag: 'meta',
+          attrs: {
+            property: 'og:image:alt',
+            content: 'Keel Data Stack — 18 single-binary Rust CLIs for data, auditing & ML',
+          },
+        },
+        { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+        { tag: 'meta', attrs: { name: 'twitter:site', content: '@_robguss' } },
+        { tag: 'meta', attrs: { name: 'twitter:image', content: 'https://keel.robertguss.com/og.png' } },
+        {
+          tag: 'meta',
+          attrs: {
+            name: 'twitter:image:alt',
+            content: 'Keel Data Stack — 18 single-binary Rust CLIs for data, auditing & ML',
+          },
+        },
+      ],
       customCss: ['@robertguss/shared/styles/starlight-theme.css', './src/styles/accent.css'],
       components: {
         Footer: './src/components/Footer.astro',
@@ -29,6 +51,7 @@ export default defineConfig({
           items: [
             { label: 'Installation', slug: 'getting-started/installation' },
             { label: 'Shared DX + AX Contract', slug: 'getting-started/dx-ax-contract' },
+            { label: 'Live Interactive Demos', slug: 'demos' },
           ],
         },
         {

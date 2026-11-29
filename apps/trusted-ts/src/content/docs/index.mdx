@@ -64,7 +64,7 @@ Modern TypeScript applications increasingly combine AI-authored logic with deep 
 
 ## Example: Verified Stateful Actor (`corpus/verified_escrow.ts`)
 
-`tts prove` verifies `init_invariant`, `handle_no_panic`, `inductive_invariant`, Floyd-Hoare `/** @invariant ... */` loops, and `__label` taint non-interference before a single request runs:
+`tts prove` verifies `init_invariant`, `handle_no_panic`, `inductive_invariant`, Floyd-Hoare `/** @invariant ... */` loops, and `__label` taint non-interference before a single request runs ([inspect the live CLI & NDJSON walkthrough →](/demos/escrow-walkthrough/)):
 
 ```ts
 type SecretBrand = { readonly __label?: "secret" };

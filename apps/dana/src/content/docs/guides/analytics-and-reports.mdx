@@ -16,6 +16,19 @@ Dana ships batteries-included statistics and reporting primitives with zero thir
 
 Generate terminal charts or self-contained HTML5/Markdown reports with embedded inline `<svg>` scatter plots, OLS trendlines, and zone summaries—still protected by Dana's compile-time sensitivity gates so no tagged `[pii]`/`[ferpa]` column can enter a public report unredacted.
 
+### Live Synthetic Telemetry Report (`dana run`)
+
+Generated directly by `dana run` on `240` synthetic service telemetry rows (`OLS slope = 1.435`, `intercept = 21.13`, `R^2 = 0.805`, Welch `t = -2.03` / `p = 0.0445`, `1` IQR latency spike) with 3 inline `<svg>` charts and zero external assets:
+
+<p><a href="/demos/telemetry-report.html" target="_blank" rel="noopener noreferrer">Open full interactive Dana telemetry report (/demos/telemetry-report.html) ↗</a></p>
+
+<iframe
+  src="/demos/telemetry-report.html"
+  title="Dana synthetic telemetry HTML5 report demo"
+  loading="lazy"
+  style="width:100%;height:560px;border:1px solid var(--sl-color-hairline);border-radius:10px;"
+/>
+
 ## Safe Read-Only REPL (`dana repl`)
 
 Explore tables interactively without mutating production databases or printing raw sensitive columns:

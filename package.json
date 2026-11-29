@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "stats": "node scripts/fetch-github-stats.mjs",
+    "og": "node scripts/generate-og-images.mjs",
     "build": "pnpm -r build",
     "build:hub": "pnpm --filter @robertguss/hub build",
     "build:keel": "pnpm --filter @robertguss/keel build",
@@ -25,6 +26,7 @@
     "dev:trusted-ts": "pnpm --filter @robertguss/trusted-ts dev"
   },
   "devDependencies": {
+    "sharp": "^0.35.5",
     "typescript": "^6.0.3",
     "wrangler": "^4.169.0"
   }
