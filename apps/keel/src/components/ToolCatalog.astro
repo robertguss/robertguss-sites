@@ -20,15 +20,17 @@ const categories: KeelCategory[] = category
         {items.map((tool) => (
           <article class="rg-card">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
-              <h4><code>{tool.name}</code></h4>
-              <span class="rg-pill">#{tool.index}</span>
+              <h4><code>keel {tool.verb}</code></h4>
+              <span class="rg-pill" title={`Legacy multi-call shim: ${tool.name}`}>
+                {tool.isPack ? `pack · ${tool.name}` : `shim: ${tool.name}`}
+              </span>
             </div>
             <p>{tool.summary}</p>
             <p style="font-size:0.8rem;">
               <strong>Replaces:</strong> {tool.replaces}
             </p>
             <p style="font-size:0.78rem;">
-              <strong>Commands:</strong>{' '}
+              <strong>Subcommands:</strong>{' '}
               {tool.commands.map((c, idx) => (
                 <>
                   <code>{c}</code>{idx < tool.commands.length - 1 ? ', ' : ''}
@@ -36,7 +38,7 @@ const categories: KeelCategory[] = category
               ))}
             </p>
             <a href={tool.repoUrl} target="_blank" rel="noopener" style="margin-top:auto;font-size:0.84rem;font-weight:600;">
-              GitHub ↗
+              Source in keel-stack ↗
             </a>
           </article>
         ))}

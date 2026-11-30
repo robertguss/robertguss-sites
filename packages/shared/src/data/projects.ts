@@ -38,14 +38,14 @@ export const flagshipProjects: FlagshipProject[] = [
     accent: '#38bdf8',
     siteUrl: 'https://keel.robertguss.com',
     githubUrl: 'https://github.com/robertguss/keel-stack',
-    tagline: '18 single-binary Rust CLIs for data engineering, auditing, privacy & ML.',
+    tagline: 'One fast Rust binary for data engineering, SQL trust, zero-PII twins, querying & pure-Rust ML.',
     summary:
-      'Replace JVM, Common Lisp, and bloated Python ETL stacks with unified Rust binaries sharing one DX + AX contract and bundled SKILL.md agent instructions.',
-    installCmd: 'git clone https://github.com/robertguss/keel-stack && cd keel-stack && ./scripts/install.sh --method wheel',
+      'Unified single-binary CLI consolidating 18 engines plus a shared .keel/ project graph, adversarial SQL fuzzing, surgical --around bug-repro twins, federated SQL querying, and pure-Rust GBDT training.',
+    installCmd: 'curl -fsSL https://raw.githubusercontent.com/robertguss/keel-stack/main/scripts/install.sh | bash',
     highlights: [
-      'Replaces pgloader, SchemaSpy, sqlite-utils, ydata-profiling & datacontract-cli',
-      'Dual-mode output (--format auto|human|agent|json) & clean exit codes',
-      'Zero-Python ML scoring, TreeSHAP, drift, calibration & PII/FERPA scrubbing',
+      'One binary (`keel`) with 18 engines, unified hub verbs & legacy argv[0] shims',
+      'Shared .keel/ project graph hydrating DBs, implicit FKs, rules & PII masking',
+      'Zero-Python ML training & scoring (LightGBM + TreeSHAP), drift, eval & twins',
     ],
   },
   {

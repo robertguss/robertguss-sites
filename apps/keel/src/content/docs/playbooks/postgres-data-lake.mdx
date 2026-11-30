@@ -1,34 +1,43 @@
 ---
 title: Zero-Python PostgreSQL Data Lake
-description: Extract REST APIs and Canvas Data 2, enforce ODCS contracts, bulk COPY into PostgreSQL, migrate legacy DBs, and orchestrate DAGs in pure Rust.
+description: Extract REST APIs and Canvas Data 2, enforce ODCS contracts, bulk COPY into PostgreSQL, migrate legacy DBs, query across files, and orchestrate DAGs in pure Rust.
 ---
 
-Build a complete, zero-Python PostgreSQL data lake or local SQLite workbench using native Rust binaries.
+Build a complete, zero-Python PostgreSQL data lake or local SQLite workbench using one native Rust binary (`keel`).
 
 ## Declarative PostgreSQL Pipeline
 
-1. **Extract** REST APIs with incremental watermarks (`fetchkeel`) and Canvas Data 2 (`dapkeel`).
-2. **Validate & Quarantine** bad rows against ODCS v3.2.0 / TOML data contracts (`datakeel`).
-3. **Bulk Load** JSONL, CSV, and Parquet into PostgreSQL via `COPY` + atomic `ON CONFLICT` upserts (`loadkeel`).
-4. **Gate SQL & Migrations** for semantic bugs and Postgres lock safety in CI (`sqlkeel`).
-5. **Orchestrate Parallel Waves** with retries and structured audit logs (`runkeel`).
+1. **Extract** REST APIs with incremental watermarks (`keel fetch`) and Canvas Data 2 (`keel pack canvas`).
+2. **Validate & Quarantine** bad rows against ODCS v3.2.0 / TOML data contracts (`keel data`).
+3. **Bulk Load** JSONL, CSV, and Parquet into PostgreSQL via `COPY` + atomic `ON CONFLICT` upserts (`keel load`).
+4. **Gate SQL & Migrations** for semantic bugs and Postgres lock safety in CI (`keel sql`, `keel check`, `keel pr-gate`).
+5. **Orchestrate Parallel Waves** with retries and structured audit logs (`keel run`).
 
-## Zero-Lisp Database Migration (`pgkeel`)
+## Zero-Lisp Database Migration (`keel pg`)
 
 Replace `pgloader` (Common Lisp) with parallel streaming `COPY`, DDL/type/index/FK translation, sequence resets, and row-count verification:
 
 ```sh
-pgkeel plan mysql://user:pass@host:3306/app --target-schema app --emit-sql migration.sql
-pgkeel migrate mysql://user:pass@host:3306/app "$DATABASE_URL" --target-schema app --workers 4
-pgkeel verify mysql://user:pass@host:3306/app "$DATABASE_URL" --target-schema app
+keel pg plan mysql://user:pass@host:3306/app --target-schema app --emit-sql migration.sql
+keel pg migrate mysql://user:pass@host:3306/app "$DATABASE_URL" --target-schema app --workers 4
+keel pg verify mysql://user:pass@host:3306/app "$DATABASE_URL" --target-schema app
 ```
 
-## Local-First Searchable SQLite (`litekeel`)
+## Federated SQL & Searchable SQLite (`keel query` + `keel lite`)
 
-Ingest CSV, TSV, JSON, JSONL, or Parquet into SQLite with schema evolution, flattening, FTS5 BM25 search, and sync triggers:
+Query directly across CSV, Parquet, Excel/ODS, JSONL, SQLite, and PostgreSQL without loading first—or build a local FTS5 searchable SQLite workbench:
 
 ```sh
-litekeel insert notes.db articles articles.jsonl --pk id --flatten --alter
-litekeel enable-fts notes.db articles title body --tokenize porter --create-triggers
-litekeel search notes.db articles "reformed covenant" --format jsonl
+# Join CSV, Parquet, and Excel in a single read-only SQL query
+keel query \
+  --source customers=customers.csv \
+  --source orders=orders.parquet \
+  --source discounts=pricing.xlsx#Discounts \
+  "SELECT c.name, SUM(o.amount) AS gross FROM customers c JOIN orders o ON c.id = o.customer_id GROUP BY 1" \
+  --out summary.csv --format agent
+
+# Local SQLite ingest with FTS5 full-text search
+keel lite insert notes.db articles articles.jsonl --pk id --flatten --alter
+keel lite enable-fts notes.db articles title body --tokenize porter --create-triggers
+keel lite search notes.db articles "covenant theology" --format agent
 ```

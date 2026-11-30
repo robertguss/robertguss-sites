@@ -1,0 +1,18 @@
+---
+title: Unified Hub Commands
+description: Polymorphic project-aware workflows built on top of the .keel/ data graph — init, inspect, diff, check, audit, twin, fuzz, report, pr-gate, query, train, and explore.
+---
+
+import { keelHubCommands } from '@robertguss/shared/data/keel-tools';
+
+In addition to all 18 core engine verbs, `keel` provides first-class hub commands that coordinate multiple engines automatically using `.keel/keel.toml`, `.keel/graph.json`, and `.keel/mask.toml`.
+
+<div class="rg-grid">
+  {keelHubCommands.map((item) => (
+    <article class="rg-card">
+      <h4><code>{item.command}</code></h4>
+      <p>{item.summary}</p>
+      <pre style="font-size:0.78rem;overflow-x:auto;margin-top:auto;"><code>{item.example}</code></pre>
+    </article>
+  ))}
+</div>

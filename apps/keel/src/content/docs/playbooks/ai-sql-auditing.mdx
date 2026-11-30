@@ -1,44 +1,44 @@
 ---
 title: Proof-Carrying AI SQL Auditing
-description: Give AI agents and analysts compiler-like confidence on PostgreSQL and cross-source SQL with mapkeel, statkeel, and auditkeel.
+description: Give AI agents and analysts compiler-like confidence on SQLite and PostgreSQL queries with keel init, keel check, keel audit, keel fuzz, and keel pr-gate.
 ---
 
-Writing SQL against unfamiliar schemas invites silent join fan-outs, key normalization mismatches, and accidental row drops. Combine **`mapkeel`**, **`statkeel`**, and **`auditkeel`** to ground every query against real database structure before trusting a single number.
+Writing SQL against unfamiliar schemas invites silent join fan-outs, key normalization mismatches, NULL collapse on `NOT IN`, and accidental row drops. Initialize the project graph once, then let **`keel`** ground, audit, fuzz, and gate every query before trusting a single number.
 
-## 1. Map Schemas & Discover Implicit Joins (`mapkeel`)
+## 1. Initialize the Shared `.keel/` Data Graph (`keel init`)
 
-Replace Java + Graphviz SchemaSpy with a single native binary that catalogs schemas, emits inline SVG/Mermaid ER diagrams, detects schema anomalies, and discovers implicit cross-schema joins:
+Replace Java + Graphviz SchemaSpy with `keel init`, which catalogs schemas, discovers implicit normalized foreign keys (like leading-zero mismatches), scans PII columns, and writes `.keel/graph.json`:
 
 ```sh
-mapkeel map "$DATABASE_URL" --schema populi,canvas --format agent
+keel init "$DATABASE_URL" --format agent
+keel inspect --format agent
 ```
 
-## 2. Profile Tables & Check Join Health (`statkeel`)
+## 2. Offline Gate, Live Audit & Adversarial SQL Fuzzing
 
-Profile unfamiliar tables to catch `NEAR_UNIQUE_KEY` fan-out traps and PII columns, then check cross-source join cardinality and orphans before writing the query:
-
-```sh
-# Profile a table and generate an offline interactive HTML report
-statkeel profile "${DATABASE_URL}#canvas.pseudonyms" --html profile.html
-
-# Check cross-source join cardinality, orphans & key normalization fixes
-statkeel join "${DATABASE_URL}#populi.students" "${DATABASE_URL}#canvas.pseudonyms" \
-  --left-key person_id --right-key sis_user_id
-```
-
-## 3. Audit Read-Only SQL & Prove Refactor Parity (`statkeel` + `auditkeel`)
-
-Run strictly read-only invariant checks, CTE row waterfalls, grain spot-checks, and live A/B query comparisons with offline HTML receipts:
+Run graph-grounded offline checks, strictly read-only live CTE row waterfalls and join coverage probes (on SQLite or PostgreSQL), and adversarial sandbox fuzzing:
 
 ```sh
-# Audit an AI-written SQL query against accounting invariants (read-only)
-statkeel audit query.sql --db "$DATABASE_URL" --rules rules.toml --html trust-receipt.html
+# Fast offline gate over contracts, graph-grounded SQL, features, and pipelines
+keel check --format agent
+
+# Live read-only SQL audit (auto-hydrates DB, .keel/rules.toml, and graph schema)
+keel audit queries/revenue.sql --html trust-receipt.html --format agent
+
+# Adversarially fuzz SQL in an isolated sandbox for NULL collapse, fanout, div-by-zero & drift
+keel fuzz queries/revenue.sql --receipt fuzz.keel.html --format agent
 
 # Prove a refactored query returns identical rows
-statkeel compare --db "$DATABASE_URL" \
-  --baseline-query old.sql --candidate-query new.sql \
-  --key person_id --fail-on-row-diff
+keel diff queries/old.sql queries/new.sql --key customer_id --fail-on-row-diff --format agent
+```
 
-# Trace CTE waterfalls, join fan-outs, and grain checks with auditkeel
-auditkeel run analysis.sql --dsn "$DATABASE_URL" --key student_id,term_id --format agent
+## 3. Single-Command CI / PR Quality Gate (`keel pr-gate`)
+
+Drop one command into CI to check changed files, verify live schema drift, audit and fuzz changed SQL, and emit a GitHub PR comment plus offline `.keel.html` dossier:
+
+```sh
+keel pr-gate --base main --verify-graph --fuzz-changed \
+  --github-comment pr-comment.md \
+  --report pr-gate.keel.html \
+  --format agent
 ```

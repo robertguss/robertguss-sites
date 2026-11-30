@@ -1,27 +1,31 @@
 ---
-title: Deterministic PII / FERPA Scrubbing
-description: Scan, mask, subset, and verify referentially-intact development fixtures across CSV, Parquet, SQLite, and PostgreSQL with maskkeel.
+title: Zero-PII Twins & PII Scrubbing
+description: Create edge-case-preserving production twins, surgical --around bug-repro DBs, and deterministic HMAC-masked datasets with zero-leak receipts using keel twin and keel mask.
 ---
 
-Creating realistic dev and test databases from production systems usually breaks foreign keys or leaks PII/FERPA attributes in JSONB/text columns. **`maskkeel`** solves both deterministically in pure Rust.
+Creating realistic local dev, test, and AI-agent databases from production usually breaks foreign keys, drops rare edge cases, or leaks PII/FERPA attributes in free-text and JSONB columns. **`keel twin`** and **`keel mask`** solve all three deterministically in pure Rust.
 
 ## Key Capabilities
 
-- **Keyed HMAC-SHA256 pseudonymization** preserving referential integrity across CSV, TSV, JSONL, Parquet, SQLite, and PostgreSQL.
-- **Embedded PII redaction**: `text_redact` and JSONB embedded scrubbing.
-- **FK-coherent subsetting** plus leading-zero and `INT`↔`TEXT` join parity.
-- **Offline HTML compliance receipts** proving what was scanned, masked, and verified.
+- **Edge-case-preserving stratified twins (`keel twin`)**: retains `NULL`s, numeric extremes (`MIN`/`MAX`/`0`/negatives), rare categorical values, and text outliers with referential parent closure across declared and inferred normalized FKs.
+- **Surgical bug-repro databases (`--around`)**: pull an exact entity's bidirectional N-hop relational neighborhood plus peer comparison rows across declared and implicit normalized FKs without exploding through shared lookup tables.
+- **FK equivalence-class mask propagation**: linked PII keys across tables receive consistent HMAC-SHA256 masking so cross-table joins remain intact and child copies never leak unmasked PII.
+- **Built-in zero-leak & FK-integrity verification** with offline `.keel.html` receipts readable by `keel inspect`.
 
 ## Workflow
 
 ```sh
-# 1. Scan read-only production schemas and generate mask.toml
-maskkeel scan "$PROD_RO_URL" --schema populi,canvas --init-config mask.toml
+# 1. Initialize project graph & auto-generated .keel/mask.toml
+keel init "$PROD_RO_URL" --format agent
 
-# 2. Deterministically scrub into dev database using a salted HMAC key
+# 2. Create a 250-row edge-case-preserving zero-PII local SQLite twin + receipt
 export MASKKEEL_SALT="team-dev-fixture-secret"
-maskkeel mask "$PROD_RO_URL" "$DEV_DB_URL" --config mask.toml --require-salt --schema populi,canvas
+keel twin --out twin.db --rows 250 --require-salt --receipt twin.keel.html --format agent
 
-# 3. Verify zero unmasked PII/FERPA remains
-maskkeel verify "$PROD_RO_URL" "$DEV_DB_URL" --config mask.toml --schema populi,canvas
+# 3. Extract a surgical 2-hop bug-repro DB around one customer + 5 peers
+keel twin --around customers.id=42 --hops 2 --peers 5 --require-salt --out repro.db --format agent
+
+# 4. Verify any twin or inspect its embedded JSON receipt
+keel twin verify twin.db --format agent
+keel inspect twin.keel.html --format agent
 ```

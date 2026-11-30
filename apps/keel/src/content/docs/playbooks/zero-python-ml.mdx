@@ -1,29 +1,33 @@
 ---
 title: Zero-Python ML Lifecycle
-description: Compile leak-free point-in-time PostgreSQL features, monitor drift, score LightGBM + TreeSHAP, evaluate fairness, and train local NLP models in pure Rust.
+description: Compile leak-free features, train pure-Rust LightGBM GBDT models, score with exact TreeSHAP, monitor drift, evaluate fairness, and train local NLP models in one binary.
 ---
 
-Run an entire tabular ML and local NLP pipeline—from temporal-leak-free feature engineering to production scoring and drift receipts—with zero Python runtime containers.
+Run an entire tabular ML and local NLP pipeline—from temporal-leak-free feature engineering and pure-Rust GBDT training to production scoring, fairness model cards, and drift receipts—with zero Python runtime containers.
 
 ## End-to-End Playbook
 
 ```sh
-# 1. Lint & compile leak-free point-in-time Postgres LATERAL features + auditkeel rules
-feakeel validate features.toml --format agent
-feakeel compile features.toml --mode live --out panel.sql --emit-audit-rules audit.toml
-auditkeel run panel.sql --dsn "$PROD_RO_URL" --key student_id,term_id --format agent
-feakeel run features.toml --dsn "$PROD_RO_URL" --mode live --out live_batch.jsonl
+# 1. Lint & compile leak-free point-in-time Postgres LATERAL features
+keel fea validate features.toml --format agent
+keel fea compile features.toml --mode train --out panel.sql --emit-audit-rules .keel/rules.toml
+keel audit panel.sql --format agent
+keel fea run features.toml --dsn "$PROD_RO_URL" --mode train --out train_panel.parquet
 
-# 2. Check live feature & prediction drift before scoring (exit 1 on shift)
-driftkeel check baseline.json live_batch.jsonl --html drift_receipt.html
+# 2. Train a pure-Rust LightGBM v4 GBDT model (binary or regression) + offline model card
+keel train train_panel.parquet --target churned --drop customer_id \
+  --trees 50 --max-depth 4 --out churn_lgbm.txt --receipt train_card.keel.html --format agent
 
-# 3. Score LightGBM models with exact Lundberg TreeSHAP in pure Rust (or HTTP sidecar)
-scorekeel score retention_lgbm.txt live_batch.jsonl --shap --top-k 3 --out scored.jsonl
-scorekeel serve retention_lgbm.txt --bind 127.0.0.1:8080 --shap
+# 3. Check live feature & prediction drift before scoring (exit 1 on shift)
+keel drift check baseline.json live_batch.jsonl --html drift_receipt.html --format agent
 
-# 4. Evaluate calibration, Top-K lift, conformal coverage & subgroup fairness
-evalkeel binary oof_preds.parquet --y had_dfw --p risk_prob --group program --html model_card.html
+# 4. Score LightGBM models with exact Lundberg TreeSHAP in pure Rust (or HTTP sidecar)
+keel score score churn_lgbm.txt live_batch.jsonl --shap --top-k 3 --out scored.jsonl --format agent
+keel score serve churn_lgbm.txt --bind 127.0.0.1:8080 --shap
 
-# 5. Zero-PII local text classification & offline browser playground export
-textkeel train notes.csv --text note_text --label category --out notes.tk.json --export-browser playground.html
+# 5. Evaluate calibration, Top-K lift, conformal coverage & subgroup fairness
+keel eval binary scored.jsonl --y churned --p score --group segment --html model_card.html --format agent
+
+# 6. Zero-PII local text classification & offline browser playground export
+keel text train notes.csv --text note_text --label category --out notes.tk.json --export-browser playground.html
 ```
