@@ -43,6 +43,7 @@ const FLAGSHIP_REPOS = [
   'vellum',
   'trusted-ts',
   'recon',
+  'codeknife',
   'homebrew-tap',
   'Astro-Theme-Creek',
   'claude-code-toolkit',

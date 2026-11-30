@@ -1,0 +1,118 @@
+---
+title: CodeKnife
+description: Deterministic code-quality CLI in Rust with 13 analysis blades, a shrink-only ratchet baseline, an autofix engine that makes no LLM calls, and an MCP server.
+template: splash
+hero:
+  tagline: One binary that checks Rust, TypeScript, JavaScript, Python and Go code for dead code, clones, weak tests, security footguns and architecture drift, then fails the build only on findings that are new or worse.
+  actions:
+    - text: Quickstart
+      link: /getting-started/quickstart/
+      icon: right-arrow
+    - text: Rule Catalogue
+      link: /reference/rules/
+      variant: secondary
+    - text: Sponsor CodeKnife
+      link: https://robertguss.com/sponsors
+      variant: minimal
+      icon: external
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="note" title="These docs describe CodeKnife v0.2.0">
+  Every page is written from the `v0.2.0` source code and from output of the compiled `codeknife` binary. Where the code behaves differently from its own help text, the page says what the code does.
+</Aside>
+
+<div class="rg-stat-row">
+  <div class="rg-stat">
+    <div class="rg-stat-value">13</div>
+    <div class="rg-stat-label">Analysis blades, each also a standalone command</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">98</div>
+    <div class="rg-stat-label">Rule IDs: 89 from the blades, 5 guard, 4 deep mode</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">5</div>
+    <div class="rg-stat-label">Languages: Rust, TypeScript, JavaScript, Python, Go</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">7</div>
+    <div class="rg-stat-label">MCP tools for coding agents over stdio</div>
+  </div>
+</div>
+
+## Install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/robertguss/codeknife/main/scripts/install.sh | bash
+```
+
+Prebuilt binaries exist for Linux x86_64 and macOS on Apple silicon. On other platforms the script builds from source with Cargo. See [Installation](/getting-started/installation/) for release archives, Homebrew and source builds.
+
+## Try it
+
+```sh
+cd your-repo
+codeknife check
+```
+
+`codeknife check` needs no configuration file. It parses the repository, runs the static blades, and exits `0` (pass), `1` (fail) or `2` (error). The [Quickstart](/getting-started/quickstart/) walks through a first run, a fix, and a baseline.
+
+## What is in the box
+
+<div class="rg-grid">
+  <article class="rg-card">
+    <h3>One quality gate</h3>
+    <p><code>codeknife check</code> runs ten static blades and the loosening guard in parallel. Errors and warnings fail the run; info findings do not.</p>
+    <a href="/gate/check/">The Check Gate →</a>
+  </article>
+  <article class="rg-card">
+    <h3>Ratchet baseline</h3>
+    <p><code>codeknife.baseline</code> records the findings a repository already has, so the gate fails only on findings that are new or worse.</p>
+    <a href="/gate/baseline/">Ratchet Baseline →</a>
+  </article>
+  <article class="rg-card">
+    <h3>Loosening guard</h3>
+    <p>Raised thresholds, disabled blades, new excludes, a grown baseline and new suppression comments are compared with git and fail the gate.</p>
+    <a href="/gate/loosening-guard/">Loosening Guard →</a>
+  </article>
+  <article class="rg-card">
+    <h3>Thirteen blades</h3>
+    <p>Comments, architecture, clones, dead code, slop, security, tests and CRAP, mutation testing, churn, blast radius, dependencies, docs drift and an HTML map.</p>
+    <a href="/reference/rules/">Rule Catalogue →</a>
+  </article>
+  <article class="rg-card">
+    <h3>Autofix without a model</h3>
+    <p><code>codeknife fix</code> plans text edits from parse trees for a fixed set of rules. It is a dry run until you pass <code>--write</code>.</p>
+    <a href="/fix/autofix/">Autofix Engine →</a>
+  </article>
+  <article class="rg-card">
+    <h3>Mutation testing</h3>
+    <p><code>codeknife mutate</code> changes covered code in the functions you pick and reports the mutants your tests did not catch.</p>
+    <a href="/blades/mutate/">Mutation Testing →</a>
+  </article>
+  <article class="rg-card">
+    <h3>Built for coding agents</h3>
+    <p>A compact Agent output format, ranked work orders, target dossiers, a reuse search, and <code>codeknife mcp</code> with seven tools.</p>
+    <a href="/agents/mcp-server/">MCP Server →</a>
+  </article>
+  <article class="rg-card">
+    <h3>Anti-tamper hooks</h3>
+    <p><code>codeknife hook claude</code> and <code>codeknife hook cursor</code> deny agent tool calls that would edit the gate's files or skip git hooks.</p>
+    <a href="/agents/hooks/">Anti-Tamper Hooks →</a>
+  </article>
+  <article class="rg-card">
+    <h3>Reports for people and CI</h3>
+    <p>Human, Agent, JSON, SARIF 2.1.0 and Markdown output, plus a 0 to 100 health score with a recorded trend.</p>
+    <a href="/agents/output-formats/">Output Formats &amp; Exit Codes →</a>
+  </article>
+</div>
+
+## Where to go next
+
+- New to CodeKnife: [Quickstart](/getting-started/quickstart/), then [Core Concepts](/getting-started/concepts/).
+- Adopting it on an existing codebase: [Ratchet Baseline](/gate/baseline/) and [codeknife.toml](/config/codeknife-toml/).
+- Connecting an AI agent: [MCP Server](/agents/mcp-server/), [Anti-Tamper Hooks](/agents/hooks/) and [Work Orders (plan)](/agents/plan/).
+- Checking what your language gets: [Language Support](/languages/support/) and [How Metrics Are Computed](/languages/metrics/).
+- Looking something up: [CLI Reference](/reference/cli/), [Rule Catalogue](/reference/rules/), [MCP Tools](/reference/mcp-tools/) and [Crate Architecture](/reference/architecture/).

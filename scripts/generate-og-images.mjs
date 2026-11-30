@@ -146,6 +146,28 @@ const cards = [
     footerLeft: 'recon init --demo',
     footerRight: 'github.com/robertguss/recon',
   },
+  {
+    app: 'codeknife',
+    domain: 'codeknife.robertguss.com',
+    accent: '#a3e635',
+    accentSoft: 'rgba(163, 230, 53, 0.14)',
+    accentBorder: 'rgba(163, 230, 53, 0.42)',
+    badge: 'CODEKNIFE',
+    kicker: 'RATCHET BASELINE · LOOSENING GUARD · AUTOFIX',
+    titleLines: ['Deterministic Code Quality', 'for Humans and Agents'],
+    titleSize: 54,
+    subtitleLines: [
+      'Dead code, clones, weak tests and security footguns in one Rust',
+      'binary, with a gate that fails only on what is new or worse.',
+    ],
+    stats: [
+      { value: '13 Blades', label: 'One Rust binary, no LLM calls' },
+      { value: '98 Rules', label: 'Human, Agent, JSON, SARIF output' },
+      { value: '5 Languages', label: 'Rust, TS, JS, Python, Go' },
+    ],
+    footerLeft: 'codeknife check',
+    footerRight: 'github.com/robertguss/codeknife',
+  },
 ];
 
 function renderCardSvg(card) {

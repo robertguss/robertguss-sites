@@ -1,13 +1,15 @@
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
+import { basename } from 'node:path';
 
 const bin = process.argv[2];
 if (!bin) {
-  console.error('usage: node scripts/generate-recon-cli-reference.mjs <path-to-recon-binary>');
+  console.error('usage: node scripts/generate-cli-reference.mjs <path-to-recon-or-codeknife-binary>');
   process.exit(2);
 }
 
-const OUT = new URL('../apps/recon/src/content/docs/reference/cli.mdx', import.meta.url);
+const name = basename(bin);
+const OUT = new URL(`../apps/${name}/src/content/docs/reference/cli.mdx`, import.meta.url);
 const run = (args) => execFileSync(bin, args, { encoding: 'utf8' });
 const optionStart = /^ {2,6}(?:-\w, )?--([\w-]+)/;
 
@@ -54,7 +56,7 @@ function render(path) {
   const subs = (s.Commands ?? [])
     .map((l) => l.match(/^ {2}([a-z][\w-]*)/)?.[1])
     .filter((name) => name && name !== 'help');
-  const heading = `${'#'.repeat(Math.min(path.length + 1, 4))} recon ${path.join(' ')}`;
+  const heading = `${'#'.repeat(Math.min(path.length + 1, 4))} ${name} ${path.join(' ')}`;
   return [heading, '', '```text', ...block, '```', '', ...subs.map((name) => render([...path, name]))].join('\n');
 }
 
@@ -65,10 +67,10 @@ const body = commands.map((name) => render([name])).join('\n');
 
 const page = `---
 title: CLI Reference
-description: Every recon command, argument and flag, generated from the --help output of the recon ${version} binary.
+description: Every ${name} command, argument and flag, generated from the --help output of the ${name} ${version} binary.
 ---
 
-This page is generated from the \`--help\` output of the \`recon ${version}\` binary. It lists ${commands.length} top-level commands and ${count} commands in total, counting subcommands. The text in each block is the binary's own help text.
+This page is generated from the \`--help\` output of the \`${name} ${version}\` binary. It lists ${commands.length} top-level commands and ${count} commands in total, counting subcommands. The text in each block is the binary's own help text.
 
 Help text describes intent. Where a command behaves differently from its help text, the feature page for that command says so. See [Output Formats & Exit Codes](/agents/output-formats/) for the exit code contract.
 
