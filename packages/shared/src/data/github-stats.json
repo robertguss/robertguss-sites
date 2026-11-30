@@ -369,6 +369,16 @@
       "homepageUrl": "",
       "latestRelease": "v0.6.0",
       "visibility": "public"
+    },
+    "codeknife": {
+      "name": "codeknife",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-30T15:40:25Z",
+      "description": "The Swiss Army Knife for deterministic code quality (DX + AX)",
+      "homepageUrl": "",
+      "latestRelease": "v0.2.0",
+      "visibility": "public"
     }
   }
 }

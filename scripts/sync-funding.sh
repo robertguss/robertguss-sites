@@ -17,6 +17,7 @@ REPOS=(
   "robertguss/dana"
   "robertguss/trusted-ts"
   "robertguss/recon"
+  "robertguss/codeknife"
   "robertguss/keel-stack"
   "robertguss/runkeel"
   "robertguss/fetchkeel"

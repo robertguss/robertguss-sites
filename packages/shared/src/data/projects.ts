@@ -1,5 +1,5 @@
 export interface FlagshipProject {
-  slug: 'keel' | 'dana' | 'mo' | 'trusted-ts' | 'recon';
+  slug: 'keel' | 'dana' | 'mo' | 'trusted-ts' | 'recon' | 'codeknife';
   name: string;
   repo: string;
   accent: string;
@@ -114,6 +114,23 @@ export const flagshipProjects: FlagshipProject[] = [
       '33 CLI commands and a 23-tool MCP server gated by agent policy and human approval',
       'Host-scoped secrets blocked before the wire; PII masked before an agent sees a response',
       'HTTP, SSE, WebSocket, GraphQL and gRPC with OpenAPI 3.1, SARIF 2.1.0 and JUnit output',
+    ],
+  },
+  {
+    slug: 'codeknife',
+    name: 'CodeKnife',
+    repo: 'codeknife',
+    accent: '#a3e635',
+    siteUrl: 'https://codeknife.robertguss.com',
+    githubUrl: 'https://github.com/robertguss/codeknife',
+    tagline: 'A deterministic code-quality gate that fails only on findings that are new or worse.',
+    summary:
+      'One Rust binary with 13 analysis blades for Rust, TypeScript, JavaScript, Python and Go, a shrink-only ratchet baseline, a loosening guard, mutation testing, an autofix engine that makes no LLM calls, and an MCP server for coding agents.',
+    installCmd: 'curl -fsSL https://raw.githubusercontent.com/robertguss/codeknife/main/scripts/install.sh | bash',
+    highlights: [
+      '13 blades and 98 rule IDs covering dead code, clones, slop, security, weak tests and churn',
+      'A ratchet baseline plus a guard that fails the build when thresholds are loosened',
+      'Agent output, ranked work orders, a 7-tool MCP server and SARIF 2.1.0 reports',
     ],
   },
 ];
