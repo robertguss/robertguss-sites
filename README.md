@@ -11,17 +11,26 @@ Shared pnpm + Astro + Starlight monorepo powering Robert Guss's open-source port
 | `@robertguss/dana` ([apps/dana](apps/dana)) | `https://dana.robertguss.com` | Astro + Starlight (Dana data language) |
 | `@robertguss/mo` ([apps/mo](apps/mo)) | `https://mo.robertguss.com` | Astro + Starlight (Mo & Arvo/MoDB/Motet/Mosh/Vellum/Mobrowse) |
 | `@robertguss/trusted-ts` ([apps/trusted-ts](apps/trusted-ts)) | `https://trusted-ts.robertguss.com` | Astro + Starlight (Trusted TS engine & `tts-box`) |
+| `@robertguss/recon` ([apps/recon](apps/recon)) | `https://recon.robertguss.com` | Astro + Starlight (Recon API engineering studio) |
 
-All 5 sites consume a single shared source of truth in [packages/shared](packages/shared) (`sponsors.ts`, `projects.ts`, `keel-tools.ts`, `github-stats.json`, design tokens, and shared Astro components).
+All 6 sites consume a single shared source of truth in [packages/shared](packages/shared) (`sponsors.ts`, `projects.ts`, `keel-tools.ts`, `github-stats.json`, design tokens, and shared Astro components).
 
 ## Commands
 
 ```sh
 pnpm install      # install workspace deps
 pnpm stats        # refresh packages/shared/src/data/github-stats.json
-pnpm check        # astro check across all 5 apps
-pnpm build        # build all 5 sites into apps/*/dist
-pnpm deploy       # build and deploy all 5 Workers + custom domains via Wrangler
+pnpm check        # astro check across all 6 apps
+pnpm build        # build all 6 sites into apps/*/dist
+pnpm deploy       # build and deploy all 6 Workers + custom domains via Wrangler
+```
+
+## Recon Docs Source of Truth
+
+Every page in [apps/recon](apps/recon) is written from the Recon source code and the output of the compiled `recon` binary, never from Recon's README or changelog. The pages describe `v0.3.2` (commit `6e6a228`). After a new Recon release, rebuild the binary and regenerate the CLI reference, then review the feature pages against the code that changed:
+
+```sh
+node scripts/generate-recon-cli-reference.mjs /path/to/recon/target/release/recon
 ```
 
 ## Operational Docs

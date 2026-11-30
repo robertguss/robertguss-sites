@@ -1,0 +1,118 @@
+---
+title: Recon
+description: Local-first, Git-native API engineering studio in Rust, with a hash-chained flight recorder, an outbound secret firewall, a PII airlock and an MCP server.
+template: splash
+hero:
+  tagline: A local-first API client that keeps requests in Git as .http files, records every run in a hash-chained ledger, blocks secrets from reaching the wrong host, and masks personal data before an AI agent sees it.
+  actions:
+    - text: Quickstart
+      link: /getting-started/quickstart/
+      icon: right-arrow
+    - text: CLI Reference
+      link: /reference/cli/
+      variant: secondary
+    - text: Sponsor Recon
+      link: https://robertguss.com/sponsors
+      variant: minimal
+      icon: external
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+<Aside type="note" title="These docs describe Recon v0.3.2">
+  Every page is written from the `v0.3.2` source code and from output of the compiled `recon` binary. Where the code behaves differently from its own help text, the page says what the code does.
+</Aside>
+
+<div class="rg-stat-row">
+  <div class="rg-stat">
+    <div class="rg-stat-value">33</div>
+    <div class="rg-stat-label">CLI commands in one `recon` binary (56 with subcommands)</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">23 · 6 · 3</div>
+    <div class="rg-stat-label">MCP tools · resources · prompts for coding agents</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">6</div>
+    <div class="rg-stat-label">Import formats: curl, Postman, Insomnia, Bruno, OpenAPI, HAR</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">5</div>
+    <div class="rg-stat-label">Protocols: HTTP, SSE, WebSocket, GraphQL, gRPC</div>
+  </div>
+</div>
+
+## Install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/robertguss/recon/v0.3.2/scripts/install.sh | bash
+```
+
+Prebuilt binaries exist for Linux x86_64 and macOS (Apple silicon and Intel). See [Installation](/getting-started/installation/) for `cargo binstall`, Homebrew, source builds and the desktop app.
+
+## Try it offline
+
+```sh
+mkdir recon-demo && cd recon-demo
+recon init --demo
+recon ui --port 8787
+```
+
+`recon init --demo` writes a sample workspace. `recon ui` serves the web studio and a set of fake APIs for it to call, so the whole [Quickstart](/getting-started/quickstart/) works without a network.
+
+## What is in the box
+
+<div class="rg-grid">
+  <article class="rg-card">
+    <h3>Requests in Git</h3>
+    <p>Requests are plain <code>.http</code> files with variables, assertions, auth and scripts. Import existing collections from six formats.</p>
+    <a href="/workspace/http-files/">.http Request Files →</a>
+  </article>
+  <article class="rg-card">
+    <h3>Outbound Secret Firewall</h3>
+    <p>A secret scoped to one host is blocked before it is sent anywhere else, with error <code>E_FIREWALL_BLOCKED</code>.</p>
+    <a href="/safety/secret-firewall/">Outbound Secret Firewall →</a>
+  </article>
+  <article class="rg-card">
+    <h3>PII Airlock</h3>
+    <p>Responses are masked with deterministic fake values before they are printed for, or returned to, an agent. Each run gets a compliance receipt.</p>
+    <a href="/safety/pii-airlock/">PII Airlock &amp; Receipts →</a>
+  </article>
+  <article class="rg-card">
+    <h3>Flight Recorder</h3>
+    <p>Runs are appended to a local SQLite database. Each row carries the hash of the previous one, and full-text search covers the history.</p>
+    <a href="/flight/flight-recorder/">Flight Recorder →</a>
+  </article>
+  <article class="rg-card">
+    <h3>MCP server with guardrails</h3>
+    <p><code>recon mcp</code> gives coding agents 23 tools. A policy decides which calls are allowed, denied, or held for human approval.</p>
+    <a href="/agents/mcp-server/">MCP Server →</a>
+  </article>
+  <article class="rg-card">
+    <h3>Tests and CI</h3>
+    <p><code>recon test</code> runs a collection with datasets, JUnit XML and Markdown summaries. A GitHub Action wraps it.</p>
+    <a href="/requests/send-and-test/">Send &amp; Test →</a>
+  </article>
+  <article class="rg-card">
+    <h3>Code-aware drift</h3>
+    <p>Recon scans source code for routes and compares code, collections and recorded traffic. Reports come as text, JSON or SARIF 2.1.0.</p>
+    <a href="/contracts/drift/">Drift &amp; Branch Diff →</a>
+  </article>
+  <article class="rg-card">
+    <h3>Local lab</h3>
+    <p>Serve recorded responses as a mock, capture live traffic through a proxy, chain requests in flows, and measure latency under load.</p>
+    <a href="/lab/mock-server/">Mock Server →</a>
+  </article>
+  <article class="rg-card">
+    <h3>Web studio and desktop app</h3>
+    <p>A browser UI served by <code>recon ui</code>, and a Tauri desktop app that wraps the same server.</p>
+    <a href="/studio/web-studio/">Web Studio →</a>
+  </article>
+</div>
+
+## Where to go next
+
+- New to Recon: [Quickstart](/getting-started/quickstart/), then [Core Concepts](/getting-started/concepts/).
+- Setting up a team workspace: [Configuration (.recon.toml)](/workspace/configuration/) and [Vault & Secret URIs](/requests/vault-and-secrets/).
+- Connecting an AI agent: [Setup, Skill & Doctor](/agents/setup/) and [Agent Policy & Approvals](/safety/agent-policy/).
+- Looking something up: [CLI Reference](/reference/cli/), [MCP Tools, Resources & Prompts](/reference/mcp-tools/), [HTTP API](/reference/http-api/) and [Error Codes](/reference/error-codes/).
