@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://codeknife.robertguss.com/sitemap-index.xml

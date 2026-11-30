@@ -13,6 +13,7 @@
     "build:mo": "pnpm --filter @robertguss/mo build",
     "build:trusted-ts": "pnpm --filter @robertguss/trusted-ts build",
     "build:recon": "pnpm --filter @robertguss/recon build",
+    "build:codeknife": "pnpm --filter @robertguss/codeknife build",
     "deploy": "pnpm build && pnpm -r deploy",
     "deploy:hub": "pnpm build:hub && pnpm --filter @robertguss/hub deploy",
     "deploy:keel": "pnpm build:keel && pnpm --filter @robertguss/keel deploy",
@@ -20,13 +21,15 @@
     "deploy:mo": "pnpm build:mo && pnpm --filter @robertguss/mo deploy",
     "deploy:trusted-ts": "pnpm build:trusted-ts && pnpm --filter @robertguss/trusted-ts deploy",
     "deploy:recon": "pnpm build:recon && pnpm --filter @robertguss/recon deploy",
+    "deploy:codeknife": "pnpm build:codeknife && pnpm --filter @robertguss/codeknife deploy",
     "check": "pnpm -r check",
     "dev:hub": "pnpm --filter @robertguss/hub dev",
     "dev:keel": "pnpm --filter @robertguss/keel dev",
     "dev:dana": "pnpm --filter @robertguss/dana dev",
     "dev:mo": "pnpm --filter @robertguss/mo dev",
     "dev:trusted-ts": "pnpm --filter @robertguss/trusted-ts dev",
-    "dev:recon": "pnpm --filter @robertguss/recon dev"
+    "dev:recon": "pnpm --filter @robertguss/recon dev",
+    "dev:codeknife": "pnpm --filter @robertguss/codeknife dev"
   },
   "devDependencies": {
     "sharp": "^0.35.5",
