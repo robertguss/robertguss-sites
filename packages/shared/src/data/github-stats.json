@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-29T16:48:43.944Z",
+  "generatedAt": "2026-11-30T16:14:55.925Z",
   "profile": {
     "login": "robertguss",
     "name": "Robert Guss",
     "followers": 214,
-    "publicRepos": 471,
-    "publicSourceRepos": 125,
+    "publicRepos": 472,
+    "publicSourceRepos": 126,
     "totalStars": 579,
     "keelStars": 1
   },
@@ -204,7 +204,7 @@
       "name": "dana",
       "stars": 0,
       "forks": 0,
-      "pushedAt": "2026-11-28T18:35:57Z",
+      "pushedAt": "2026-11-29T20:18:09Z",
       "description": "An AI-first programming language for fast, private, database-native data work",
       "homepageUrl": "https://dana.robertguss.com",
       "latestRelease": "v0.7.3",
@@ -214,20 +214,20 @@
       "name": "mo",
       "stars": 0,
       "forks": 0,
-      "pushedAt": "2026-11-29T16:45:21Z",
+      "pushedAt": "2026-11-29T20:18:07Z",
       "description": "An open-source programming language and single-binary runtime for living software, built in 100% pure safe Rust.",
       "homepageUrl": "https://mo.robertguss.com",
-      "latestRelease": "v0.6.0",
+      "latestRelease": "v0.6.1",
       "visibility": "public"
     },
     "arvo": {
       "name": "arvo",
       "stars": 0,
       "forks": 0,
-      "pushedAt": "2026-11-29T02:39:41Z",
+      "pushedAt": "2026-11-29T22:29:29Z",
       "description": "A calm, batteries-included web framework for Mo (SQLite + Inertia v2 + React + durable jobs)",
       "homepageUrl": "https://mo.robertguss.com/ecosystem/arvo/",
-      "latestRelease": "v0.7.0",
+      "latestRelease": "v0.7.2",
       "visibility": "public"
     },
     "modb": {
@@ -254,10 +254,10 @@
       "name": "mosh",
       "stars": 0,
       "forks": 0,
-      "pushedAt": "2026-11-29T16:03:09Z",
+      "pushedAt": "2026-11-29T20:07:37Z",
       "description": "Minimal, deterministic-first AI coding agent harness built natively in Mo, MoDB, Arvo, and pure safe Rust",
       "homepageUrl": "https://mo.robertguss.com/ecosystem/apps-and-agents/",
-      "latestRelease": "v0.3.0",
+      "latestRelease": "v0.4.0",
       "visibility": "public"
     },
     "mobrowse": {
@@ -284,17 +284,27 @@
       "name": "trusted-ts",
       "stars": 0,
       "forks": 0,
-      "pushedAt": "2026-11-29T16:41:51Z",
+      "pushedAt": "2026-11-30T16:09:12Z",
       "description": "A TypeScript engine for running code nobody has read",
       "homepageUrl": "https://trusted-ts.robertguss.com",
       "latestRelease": "v0.25.0",
+      "visibility": "public"
+    },
+    "recon": {
+      "name": "recon",
+      "stars": 0,
+      "forks": 0,
+      "pushedAt": "2026-11-30T15:11:48Z",
+      "description": "Free, open-source, code- & agent-ready API reconnaissance console, maskkeel PII airlock, and local flight recorder",
+      "homepageUrl": "",
+      "latestRelease": "v0.3.2",
       "visibility": "public"
     },
     "homebrew-tap": {
       "name": "homebrew-tap",
       "stars": 0,
       "forks": 0,
-      "pushedAt": "2026-11-29T16:46:15Z",
+      "pushedAt": "2026-11-30T15:45:12Z",
       "description": "Homebrew tap for Dana and related tools",
       "homepageUrl": "https://robertguss.com",
       "latestRelease": null,

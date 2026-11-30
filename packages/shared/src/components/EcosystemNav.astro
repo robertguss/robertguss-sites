@@ -1,6 +1,6 @@
 ---
 interface Props {
-  current?: 'hub' | 'keel' | 'dana' | 'mo' | 'trusted-ts';
+  current?: 'hub' | 'keel' | 'dana' | 'mo' | 'trusted-ts' | 'recon';
 }
 
 const { current } = Astro.props;
@@ -11,6 +11,7 @@ const links = [
   { id: 'dana', label: 'Dana', href: 'https://dana.robertguss.com' },
   { id: 'mo', label: 'Mo', href: 'https://mo.robertguss.com' },
   { id: 'trusted-ts', label: 'Trusted TS', href: 'https://trusted-ts.robertguss.com' },
+  { id: 'recon', label: 'Recon', href: 'https://recon.robertguss.com' },
   { id: 'sponsors', label: 'Sponsors', href: 'https://robertguss.com/sponsors' },
   { id: 'github', label: 'GitHub', href: 'https://github.com/robertguss', external: true },
   { id: 'x', label: 'X', href: 'https://x.com/_robguss', external: true },
