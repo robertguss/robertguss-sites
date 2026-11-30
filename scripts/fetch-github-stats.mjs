@@ -42,6 +42,7 @@ const FLAGSHIP_REPOS = [
   'mobrowse',
   'vellum',
   'trusted-ts',
+  'recon',
   'homebrew-tap',
   'Astro-Theme-Creek',
   'claude-code-toolkit',

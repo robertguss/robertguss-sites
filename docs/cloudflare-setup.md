@@ -1,6 +1,6 @@
 # Cloudflare Workers Static Assets & Wrangler Deployment
 
-All five sites in `robertguss/robertguss-sites` deploy directly to **Cloudflare Workers Static Assets** via `wrangler deploy`, which uploads each site's `./dist` directory (including `public/_headers`), provisions custom domains on `robertguss.com`, manages Cloudflare DNS records, and issues edge TLS certificates automatically.
+All six sites in `robertguss/robertguss-sites` deploy directly to **Cloudflare Workers Static Assets** via `wrangler deploy`, which uploads each site's `./dist` directory (including `public/_headers`), provisions custom domains on `robertguss.com`, manages Cloudflare DNS records, and issues edge TLS certificates automatically.
 
 ## Live Workers & Domains
 
@@ -13,11 +13,12 @@ Cloudflare Account: `3be56c3c31972ae39fd3478cdd4eb34f` (`robertguss@gmail.com`)
 | `@robertguss/dana` | `robertguss-dana` | [apps/dana/wrangler.jsonc](../apps/dana/wrangler.jsonc) | `https://dana.robertguss.com` |
 | `@robertguss/mo` | `robertguss-mo` | [apps/mo/wrangler.jsonc](../apps/mo/wrangler.jsonc) | `https://mo.robertguss.com` |
 | `@robertguss/trusted-ts` | `robertguss-trusted-ts` | [apps/trusted-ts/wrangler.jsonc](../apps/trusted-ts/wrangler.jsonc) | `https://trusted-ts.robertguss.com` |
+| `@robertguss/recon` | `robertguss-recon` | [apps/recon/wrangler.jsonc](../apps/recon/wrangler.jsonc) | `https://recon.robertguss.com` |
 
 ## Deploying Manually from the CLI
 
 ```sh
-# Build and deploy all 5 sites
+# Build and deploy all 6 sites
 pnpm deploy
 
 # Or build and deploy one site
@@ -26,6 +27,7 @@ pnpm deploy:keel
 pnpm deploy:dana
 pnpm deploy:mo
 pnpm deploy:trusted-ts
+pnpm deploy:recon
 ```
 
 Note: When running in an automated script/CI, ensure stdout is non-TTY (e.g. `CI=1 pnpm deploy | cat`) if Wrangler needs to override an existing DNS record without prompting.
@@ -48,7 +50,7 @@ Run `pnpm stats` locally to refresh `packages/shared/src/data/github-stats.json`
 
 ### Option 1 — 1-Click Edge Automatic Setup (Recommended)
 1. Open the Cloudflare Dashboard → **Analytics & Logs → Web Analytics** (`https://dash.cloudflare.com`).
-2. Add site **`robertguss.com`** with **Automatic setup** enabled (injects Cloudflare's privacy-first, cookieless beacon across `robertguss.com`, `keel.robertguss.com`, `dana.robertguss.com`, `mo.robertguss.com`, and `trusted-ts.robertguss.com` at the edge with zero app secrets required).
+2. Add site **`robertguss.com`** with **Automatic setup** enabled (injects Cloudflare's privacy-first, cookieless beacon across `robertguss.com`, `keel.robertguss.com`, `dana.robertguss.com`, `mo.robertguss.com`, `trusted-ts.robertguss.com`, and `recon.robertguss.com` at the edge with zero app secrets required).
 
 ### Option 2 — Build-Time Per-App Beacon Env Vars
 [packages/shared/src/data/analytics.ts](../packages/shared/src/data/analytics.ts) automatically injects `static.cloudflareinsights.com/beacon.min.js` at build time whenever an env var is set (otherwise nothing is rendered):
@@ -60,5 +62,6 @@ Run `pnpm stats` locally to refresh `packages/shared/src/data/github-stats.json`
 | `@robertguss/dana` | `PUBLIC_CF_BEACON_DANA` | `PUBLIC_CF_WEB_ANALYTICS_TOKEN` |
 | `@robertguss/mo` | `PUBLIC_CF_BEACON_MO` | `PUBLIC_CF_WEB_ANALYTICS_TOKEN` |
 | `@robertguss/trusted-ts` | `PUBLIC_CF_BEACON_TRUSTED_TS` | `PUBLIC_CF_WEB_ANALYTICS_TOKEN` |
+| `@robertguss/recon` | `PUBLIC_CF_BEACON_RECON` | `PUBLIC_CF_WEB_ANALYTICS_TOKEN` |
 
 To enable via env vars, run `PUBLIC_CF_BEACON_HUB=... pnpm deploy` (or set the variables in CI).

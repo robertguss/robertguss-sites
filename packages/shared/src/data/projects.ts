@@ -1,5 +1,5 @@
 export interface FlagshipProject {
-  slug: 'keel' | 'dana' | 'mo' | 'trusted-ts';
+  slug: 'keel' | 'dana' | 'mo' | 'trusted-ts' | 'recon';
   name: string;
   repo: string;
   accent: string;
@@ -97,6 +97,23 @@ export const flagshipProjects: FlagshipProject[] = [
       '8.44 KiB/actor VmRSS at 1,000 actors; 0.049 ms p50 latency beside hostile spin/churn loops',
       'Verus 143 verified, Lean 4 (0 sorryAx), Kani 18/18, and Z3 proofs with SARIF 2.1.0',
       'ReDoS-proof PikeVM RegExp (>75,000x faster than V8 on evil regex) + WAL durability',
+    ],
+  },
+  {
+    slug: 'recon',
+    name: 'Recon',
+    repo: 'recon',
+    accent: '#fb7185',
+    siteUrl: 'https://recon.robertguss.com',
+    githubUrl: 'https://github.com/robertguss/recon',
+    tagline: 'A local-first API client that keeps secrets and personal data away from the wrong hosts and agents.',
+    summary:
+      'One Rust binary with Git-native .http collections, a hash-chained SQLite flight recorder, an outbound secret firewall, a deterministic PII airlock, a web studio and desktop app, and an MCP server for coding agents.',
+    installCmd: 'curl -fsSL https://raw.githubusercontent.com/robertguss/recon/main/scripts/install.sh | bash',
+    highlights: [
+      '33 CLI commands and a 23-tool MCP server gated by agent policy and human approval',
+      'Host-scoped secrets blocked before the wire; PII masked before an agent sees a response',
+      'HTTP, SSE, WebSocket, GraphQL and gRPC with OpenAPI 3.1, SARIF 2.1.0 and JUnit output',
     ],
   },
 ];

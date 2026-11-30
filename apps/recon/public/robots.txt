@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://recon.robertguss.com/sitemap-index.xml

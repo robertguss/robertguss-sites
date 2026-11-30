@@ -1,0 +1,17 @@
+{
+  "name": "robertguss-recon",
+  "compatibility_date": "2026-11-28",
+  "workers_dev": false,
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    {
+      "pattern": "recon.robertguss.com",
+      "zone_name": "robertguss.com",
+      "custom_domain": true
+    }
+  ]
+}

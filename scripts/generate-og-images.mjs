@@ -124,6 +124,28 @@ const cards = [
     footerLeft: 'tts check · sim · prove · run',
     footerRight: 'github.com/robertguss/trusted-ts',
   },
+  {
+    app: 'recon',
+    domain: 'recon.robertguss.com',
+    accent: '#fb7185',
+    accentSoft: 'rgba(251, 113, 133, 0.14)',
+    accentBorder: 'rgba(251, 113, 133, 0.42)',
+    badge: 'RECON',
+    kicker: 'SECRET FIREWALL · PII AIRLOCK · FLIGHT RECORDER',
+    titleLines: ['A Local-First API Client', 'That Is Safe for Agents'],
+    titleSize: 54,
+    subtitleLines: [
+      'Git-native .http collections, a hash-chained run ledger, and an',
+      'MCP server that masks personal data before an agent sees it.',
+    ],
+    stats: [
+      { value: '33 Commands', label: 'One Rust binary, CLI + web studio' },
+      { value: '23 MCP Tools', label: 'Policy-gated, human approval' },
+      { value: '5 Protocols', label: 'HTTP, SSE, WS, GraphQL, gRPC' },
+    ],
+    footerLeft: 'recon init --demo',
+    footerRight: 'github.com/robertguss/recon',
+  },
 ];
 
 function renderCardSvg(card) {

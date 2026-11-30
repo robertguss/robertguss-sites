@@ -1,0 +1,1203 @@
+---
+title: CLI Reference
+description: Every recon command, argument and flag, generated from the --help output of the recon 0.3.2 binary.
+---
+
+This page is generated from the `--help` output of the `recon 0.3.2` binary. It lists 33 top-level commands and 56 commands in total, counting subcommands. The text in each block is the binary's own help text.
+
+Help text describes intent. Where a command behaves differently from its help text, the feature page for that command says so. See [Output Formats & Exit Codes](/agents/output-formats/) for the exit code contract.
+
+## Global options
+
+Every command accepts these options. They are left out of the per-command listings below.
+
+```text
+Usage: recon [OPTIONS] <COMMAND>
+
+      --workspace <WORKSPACE>
+          Workspace directory containing `.recon.toml` (defaults to current directory)
+          
+          [default: .]
+
+      --format <FORMAT>
+          Output format (`auto` picks human tables on TTY, clean structured data when piped)
+
+          Possible values:
+          - auto:  Rich human tables on TTY; compact agent JSON/structured mode when piped
+          - human: Colorized terminal output for developers
+          - agent: Token-budgeted zero-ANSI output tailored for AI agents
+          - json:  Strict machine-readable JSON on stdout
+          
+          [default: auto]
+
+      --salt <SALT>
+          Deterministic salt for PII Airlock masking (shares parity with `maskkeel`)
+          
+          [env: MASKKEEL_SALT=]
+          [default: recon-dev-salt]
+
+      --proxy <PROXY>
+          Route outbound HTTP/HTTPS requests through `<URL>` (e.g. `http://127.0.0.1:8888`)
+
+      --no-proxy <NO_PROXY>
+          Comma-separated or repeatable bypass hosts/suffixes (`localhost`, `.internal`, `*.corp`)
+
+      --ca-cert <CA_CERT>
+          Custom Root CA certificate bundle PEM file for outbound TLS verification
+
+      --client-cert <CLIENT_CERT>
+          Client certificate PEM file for mutual TLS (mTLS)
+
+      --client-key <CLIENT_KEY>
+          Client private key PEM file for mutual TLS (mTLS)
+
+      --cookies
+          Enable in-memory RFC 6265 Cookie Jar capture & injection across requests and redirects
+
+      --cookie-jar <COOKIE_JAR>
+          Load & persist cookies as JSON (`Vec<StoredCookie>`) at `<PATH>` (implies `--cookies`)
+
+      --no-network-config
+          Ignore workspace `.recon/network.json` transport defaults
+
+  -k, --insecure
+          Allow insecure / self-signed TLS certificates (local development only)
+
+  -h, --help
+          Print help (see a summary with '-h')
+
+  -V, --version
+          Print version
+```
+
+## recon init
+
+```text
+Initialize a Recon workspace (pass `--demo` for PII Airlock + Twin-Run + Firewall examples)
+
+Usage: recon init [OPTIONS]
+
+Options:
+      --demo
+          Include sample FERPA/Stripe demo collection, mask.toml, and firewall-guarded secrets
+```
+
+## recon ui
+
+```text
+Launch the embedded Linear-grade web UI server on localhost
+
+Usage: recon ui [OPTIONS]
+
+Options:
+      --port <PORT>
+          Port to bind on 127.0.0.1 (`0` chooses an ephemeral available port)
+          
+          [default: 0]
+
+      --no-open
+          Print URL without attempting to spawn a desktop browser
+```
+
+## recon send
+
+```text
+Execute a saved `.http` request or raw URL
+
+Usage: recon send [OPTIONS] <TARGET>
+
+Arguments:
+  <TARGET>
+          Saved request ID/name or raw URL
+
+Options:
+      --env <ENV>
+          Environment name (defaults to workspace `default_env`)
+
+  -X, --method <METHOD>
+          Override HTTP method for ad-hoc URLs
+          
+          [default: GET]
+
+      --airlock
+          Print the airlocked AI-safe response alongside Zero-PII receipt
+```
+
+## recon twin
+
+```text
+Fire a request concurrently against two environments and compute a semantic diff
+
+Usage: recon twin [OPTIONS] <REQUEST>
+
+Arguments:
+  <REQUEST>
+          Saved request ID or name
+
+Options:
+      --env-a <ENV_A>
+          Baseline environment name
+          
+          [default: local]
+
+      --env-b <ENV_B>
+          Candidate environment name
+          
+          [default: staging]
+```
+
+## recon diff
+
+```text
+Compare two recorded Flight Recorder run IDs
+
+Usage: recon diff [OPTIONS] <LEFT_RUN_ID> <RIGHT_RUN_ID>
+
+Arguments:
+  <LEFT_RUN_ID>
+          Left (baseline) run ID
+
+  <RIGHT_RUN_ID>
+          Right (candidate) run ID
+```
+
+## recon test
+
+```text
+Run all saved `.http` requests & assertions (unlimited CI test runner)
+
+Usage: recon test [OPTIONS] [FILTER]
+
+Arguments:
+  [FILTER]
+          Optional collection file filter substring
+
+Options:
+      --env <ENV>
+          Target environment
+
+      --junit <JUNIT>
+          Optional path to emit assertion-rich JUnit XML test report
+
+      --markdown-summary <MARKDOWN_SUMMARY>
+          Optional path to emit a GitHub Actions Step Summary Markdown report (`-` for stdout)
+
+      --data <DATA>
+          Optional CSV or JSONL dataset file running every request once per row
+
+      --openapi-spec <OPENAPI_SPEC>
+          Optional OpenAPI 3.0 / 3.1 YAML or JSON specification validated on every response
+```
+
+## recon history
+
+```text
+List recent Flight Recorder executions
+
+Usage: recon history [OPTIONS]
+
+Options:
+      --limit <LIMIT>
+          Max entries to display
+          
+          [default: 20]
+
+      --status-min <STATUS_MIN>
+          Filter minimum HTTP status (e.g. `400`)
+```
+
+## recon search
+
+```text
+Full-text search across historical requests, headers, and response bodies
+
+Usage: recon search [OPTIONS] <QUERY>
+
+Arguments:
+  <QUERY>
+          Full-text query string
+
+Options:
+      --limit <LIMIT>
+          Max hits to return
+          
+          [default: 25]
+```
+
+## recon import
+
+```text
+Import curl, Postman v2.1, Insomnia v4, Bruno .bru, OpenAPI, or HAR into `.http`
+
+Usage: recon import [OPTIONS] <SOURCE>
+
+Arguments:
+  <SOURCE>
+          File path, directory, or inline curl command
+
+Options:
+      --type <KIND>
+          Input format (`auto`, `curl`, `postman`, `insomnia`, `bruno`, `openapi`, `har`)
+          
+          [default: auto]
+
+      --save
+          Persist imported `.http` requests & environments into the workspace
+```
+
+## recon export
+
+```text
+Export client snippets or generated schemas/types
+
+Usage: recon export [OPTIONS] <COMMAND>
+```
+
+### recon export code
+
+```text
+Generate a secret-tokenized client snippet (`curl`, `fetch`, `httpx`, `reqwest`, `go`, `mo`, `hurl`, ...)
+
+Usage: recon export code [OPTIONS] <REQUEST>
+
+Arguments:
+  <REQUEST>
+          Saved request ID or name
+
+Options:
+      --lang <LANG>
+          Target language (`curl`, `httpie`, `fetch`, `httpx`, `go`, `reqwest`, `mo`, `hurl`, `csharp`, `ruby`)
+          
+          [default: curl]
+
+      --env <ENV>
+          Environment name
+```
+
+### recon export types
+
+```text
+Infer typed models (`ts`, `zod`, `rust`, `go`, `pydantic`, `mo`) from a recorded run's JSON body
+
+Usage: recon export types [OPTIONS] <RUN_ID>
+
+Arguments:
+  <RUN_ID>
+          Recorded Flight Recorder run ID
+
+Options:
+      --lang <LANG>
+          Target language
+          
+          [default: ts]
+
+      --name <NAME>
+          Root struct/interface name
+          
+          [default: Response]
+```
+
+### recon export openapi
+
+```text
+Export workspace `.http` collections + Airlock-scrubbed examples as an OpenAPI 3.1.0 YAML spec
+
+Usage: recon export openapi [OPTIONS]
+
+Options:
+  -o, --output <OUTPUT>
+          Optional output `.yaml` path (prints YAML to stdout when omitted)
+
+      --title <TITLE>
+          Optional OpenAPI `info.title` override
+
+      --no-airlock
+          Disable PII Airlock scrubbing of response examples (not recommended)
+```
+
+## recon airlock
+
+```text
+Audit Flight Recorder hash chain and PII Airlock guarantees
+
+Usage: recon airlock [OPTIONS] <COMMAND>
+```
+
+### recon airlock verify
+
+```text
+Verify the SHA-256 Flight Recorder ledger hash chain and print active salt fingerprint
+
+Usage: recon airlock verify [OPTIONS]
+```
+
+### recon airlock audit
+
+```text
+Export a portable, Zero-PII HTML and/or JSON Compliance Audit Bundle
+
+Usage: recon airlock audit [OPTIONS]
+
+Options:
+      --html <HTML>
+          Optional output path for self-contained single-file HTML report
+
+      --json <JSON>
+          Optional output path for structured JSON Compliance Audit Bundle
+
+      --limit <LIMIT>
+          Maximum number of recent runs and governance events to include
+          
+          [default: 100]
+```
+
+## recon scan
+
+```text
+Scan repository source code and API specs for routes, DTOs, and handler locations
+
+Usage: recon scan [OPTIONS] [PATH]
+
+Arguments:
+  [PATH]
+          Directory to scan (defaults to `--workspace`)
+
+Options:
+      --sync
+          Stamp `# @handler file:line` onto matching `.http` files and emit `collections/discovered.http`
+```
+
+## recon drift
+
+```text
+Run Three-Way Drift Radar across code, `.http` collections, and Flight Recorder history
+
+Usage: recon drift [OPTIONS] [PATH]
+
+Arguments:
+  [PATH]
+          Repository directory to scan alongside workspace collections & runs
+
+Options:
+      --fail-on-breaking
+          Exit with code `1` when breaking route or schema drift is detected
+
+      --sarif <SARIF>
+          Emit SARIF 2.1.0 JSON report to `<PATH>` (`-` for stdout)
+```
+
+## recon contract
+
+```text
+Infer or validate ODCS v3.2.0 YAML data contracts from recorded API responses
+
+Usage: recon contract [OPTIONS] <COMMAND>
+```
+
+### recon contract infer
+
+```text
+Infer an ODCS v3.2.0 YAML contract from a recorded Flight Recorder run ID
+
+Usage: recon contract infer [OPTIONS] <RUN_ID>
+
+Arguments:
+  <RUN_ID>
+          Flight Recorder run ID
+
+Options:
+      --name <NAME>
+          Optional contract name override
+
+  -o, --output <OUTPUT>
+          Optional output path (prints YAML to stdout when omitted)
+```
+
+### recon contract check
+
+```text
+Validate a recorded Flight Recorder run against an ODCS v3.2.0 YAML contract
+
+Usage: recon contract check [OPTIONS] <CONTRACT> <RUN_ID>
+
+Arguments:
+  <CONTRACT>
+          Path to ODCS v3.2.0 `.yaml` / `.yml` file
+
+  <RUN_ID>
+          Flight Recorder run ID to validate
+```
+
+### recon contract check-openapi
+
+```text
+Validate a recorded Flight Recorder run against an OpenAPI 3.0 / 3.1 YAML or JSON specification
+
+Usage: recon contract check-openapi [OPTIONS] <SPEC> <RUN_ID>
+
+Arguments:
+  <SPEC>
+          Path to OpenAPI `.yaml` / `.yml` / `.json` file
+
+  <RUN_ID>
+          Flight Recorder run ID to validate
+```
+
+## recon capsule
+
+```text
+Export, verify, and reproduce tamper-evident Zero-PII Bug Report Capsules
+
+Usage: recon capsule [OPTIONS] <COMMAND>
+```
+
+### recon capsule export
+
+```text
+Export a tamper-evident Zero-PII Bug Report Capsule from a run ID
+
+Usage: recon capsule export [OPTIONS] <RUN_ID>
+
+Arguments:
+  <RUN_ID>
+          Flight Recorder run ID
+
+Options:
+  -o, --output <OUTPUT>
+          Optional file path (`bug.capsule.json` or `.md` when `--markdown` is set)
+
+      --markdown
+          Emit human/GitHub Issue Markdown instead of `.capsule.json`
+```
+
+### recon capsule verify
+
+```text
+Verify SHA-256 tamper-evidence and Zero-PII invariants of a `.capsule.json` file
+
+Usage: recon capsule verify [OPTIONS] <FILE>
+
+Arguments:
+  <FILE>
+          Path to `.capsule.json`
+```
+
+### recon capsule reproduce
+
+```text
+Re-execute a `.capsule.json` against a live server and compute semantic diff
+
+Usage: recon capsule reproduce [OPTIONS] <FILE>
+
+Arguments:
+  <FILE>
+          Path to `.capsule.json`
+
+Options:
+      --base-url <BASE_URL>
+          Override base URL (e.g. `http://127.0.0.1:8080`)
+```
+
+## recon watch
+
+```text
+Watch repo code & .http files and execute impacted requests automatically on save
+
+Usage: recon watch [OPTIONS] [PATH]
+
+Arguments:
+  [PATH]
+          Directory to watch (defaults to `--workspace`)
+
+Options:
+      --env <ENV>
+          Target environment name
+
+      --drift
+          Check Three-Way Drift Radar after each impacted run
+
+      --once
+          Run a single impact check immediately and exit (useful for CI/smoke verification)
+```
+
+## recon mock
+
+```text
+Serve a Zero-PII Freeze-to-Mock localhost server (with Chaos fault injection) or export a pack
+
+Usage: recon mock [OPTIONS]
+
+Options:
+      --port <PORT>
+          Port to bind on 127.0.0.1 (`0` chooses an ephemeral port)
+          
+          [default: 4010]
+
+      --airlock
+          Serve strictly Zero-PII `maskkeel`-scrubbed bodies & headers
+
+      --latency-ms <LATENCY_MS>
+          Artificial fixed latency in milliseconds injected per response
+          
+          [default: 0]
+
+      --jitter-ms <JITTER_MS>
+          Maximum per-request jitter in milliseconds added on top of `--latency-ms`
+          
+          [default: 0]
+
+      --error-rate <ERROR_RATE>
+          Probability `[0.0, 1.0]` of injecting an artificial error response
+          
+          [default: 0]
+
+      --error-status <ERROR_STATUS>
+          HTTP status emitted when chaos injects a fault
+          
+          [default: 503]
+
+      --pack <PACK>
+          Load frozen routes from an existing `.recon-mock.json` pack instead of `.recon/flight.db`
+
+      --export-pack <EXPORT_PACK>
+          Write frozen mock pack JSON to `<FILE>` (exits `0` unless `--serve` is also passed)
+
+      --serve
+          Start the HTTP listener even when `--export-pack` is supplied
+```
+
+## recon proxy
+
+```text
+Run a zero-cert localhost reverse proxy capturing live traffic into the Flight Recorder
+
+Usage: recon proxy [OPTIONS] --target <TARGET>
+
+Options:
+      --target <TARGET>
+          Upstream origin URL (e.g. `http://127.0.0.1:8080`)
+
+      --port <PORT>
+          Local capture proxy port (`0` picks an ephemeral port)
+          
+          [default: 9090]
+
+      --env <ENV>
+          Environment label recorded on captured Flight Recorder entries
+          
+          [default: capture]
+
+      --export-http <EXPORT_HTTP>
+          Optional path to write captured requests as a `.http` file upon shutdown
+```
+
+## recon shadow
+
+```text
+Run a zero-added-latency Shadow Mirror comparing primary vs candidate responses asynchronously
+
+Usage: recon shadow [OPTIONS] --primary <PRIMARY> --candidate <CANDIDATE>
+
+Options:
+      --primary <PRIMARY>
+          Authoritative primary upstream base URL
+
+      --candidate <CANDIDATE>
+          Candidate upstream base URL mirrored asynchronously in the background
+
+      --port <PORT>
+          Local shadow proxy port
+          
+          [default: 9091]
+
+      --mirror-mutations
+          Also asynchronously mirror mutating HTTP methods (`POST`, `PUT`, `PATCH`, `DELETE`)
+```
+
+## recon flow
+
+```text
+List or run declarative multi-step DAG workflows (`flows/*.flow.toml`)
+
+Usage: recon flow [OPTIONS] <COMMAND>
+```
+
+### recon flow list
+
+```text
+List discovered `flows/*.flow.toml` workflows and their parallel waves
+
+Usage: recon flow list [OPTIONS]
+```
+
+### recon flow run
+
+```text
+Execute a `.flow.toml` workflow DAG against an environment
+
+Usage: recon flow run [OPTIONS] <FLOW>
+
+Arguments:
+  <FLOW>
+          Path to `.flow.toml` or discovered workflow name
+
+Options:
+      --env <ENV>
+          Environment name (defaults to workspace `default_env`)
+```
+
+## recon load
+
+```text
+Execute a firewall-cleared HdrHistogram micro-load SLA benchmark
+
+Usage: recon load [OPTIONS] <TARGET>
+
+Arguments:
+  <TARGET>
+          Saved request ID/name or raw HTTP(S) URL
+
+Options:
+      --env <ENV>
+          Environment name (defaults to workspace `default_env`)
+
+  -n, --requests <REQUESTS>
+          Total requests to dispatch (omits when `--duration` is set unless explicitly provided)
+
+  -c, --concurrency <CONCURRENCY>
+          Concurrent worker limit
+          
+          [default: 10]
+
+      --duration <DURATION>
+          Fixed duration run in seconds (used when `-n` is omitted)
+
+      --rps <RPS>
+          Optional requests-per-second pacing target
+
+      --p99-budget-ms <P99_BUDGET_MS>
+          Fail SLA (exit 1) if p99 latency exceeds this millisecond budget
+
+      --max-error-rate <MAX_ERROR_RATE>
+          Fail SLA (exit 1) if error rate exceeds this fraction (`0.0..=1.0`)
+```
+
+## recon paginate
+
+```text
+Auto-explore paginated endpoints (Link, Cursor, Page, Offset) and emit secret-free fetchkeel TOML
+
+Usage: recon paginate [OPTIONS] <TARGET>
+
+Arguments:
+  <TARGET>
+          Saved request ID/name or raw HTTP(S) URL
+
+Options:
+      --env <ENV>
+          Environment name (defaults to workspace `default_env`)
+
+      --strategy <STRATEGY>
+          Traversal strategy (`auto`, `link_header`, `cursor`, `page_number`, `offset_limit`)
+          
+          [default: auto]
+
+      --max-pages <MAX_PAGES>
+          Maximum pages to traverse
+          
+          [default: 5]
+
+      --per-page <PER_PAGE>
+          Page size for query advance and generated manifest
+          
+          [default: 25]
+
+      --data-path <DATA_PATH>
+          Dot/JSONPath expression pointing to rows array
+
+      --cursor-path <CURSOR_PATH>
+          Dot/JSONPath expression pointing to cursor token
+
+      --airlock
+          Scrub every page through `maskkeel` Airlock before aggregating records
+
+      --emit-fetchkeel <EMIT_FETCHKEEL>
+          Write synthesized secret-free `fetchkeel` TOML manifest to `<FILE>`
+```
+
+## recon sse
+
+```text
+Stream HTTP SSE / AI LLM tokens (OpenAI, Anthropic, Gemini) measuring TTFT & tokens/sec
+
+Usage: recon sse [OPTIONS] <TARGET>
+
+Arguments:
+  <TARGET>
+          Saved request ID/name or raw HTTP(S) URL
+
+Options:
+      --env <ENV>
+          Environment name (defaults to workspace `default_env`)
+
+      --method <METHOD>
+          Override HTTP method (`GET` or `POST`)
+
+      --max-events <MAX_EVENTS>
+          Maximum SSE events captured before closing stream cleanly
+          
+          [default: 200]
+
+      --timeout-ms <TIMEOUT_MS>
+          Total stream timeout in milliseconds
+          
+          [default: 15000]
+
+      --airlock
+          Scrub chunks, assembled text, and headers through `maskkeel` Airlock
+```
+
+## recon ws
+
+```text
+Send and receive frames over a WebSocket connection behind Secret Firewall & PII Airlock
+
+Usage: recon ws [OPTIONS] <TARGET>
+
+Arguments:
+  <TARGET>
+          Saved request ID/name or raw `ws://` / `wss://` URL
+
+Options:
+      --env <ENV>
+          Environment name (defaults to workspace `default_env`)
+
+      --send <SEND>
+          Text or JSON frames sent immediately after upgrade completes (repeatable)
+
+      --max-receive <MAX_RECEIVE>
+          Maximum incoming frames collected before closing cleanly
+          
+          [default: 10]
+
+      --timeout-ms <TIMEOUT_MS>
+          Maximum exchange timeout in milliseconds
+          
+          [default: 5000]
+
+      --airlock
+          Scrub sent & received payloads through `maskkeel` Airlock
+```
+
+## recon graphql
+
+```text
+Run GraphQL __schema introspection or execute queries/mutations via PII Airlock
+
+Usage: recon graphql [OPTIONS] <URL>
+
+Arguments:
+  <URL>
+          GraphQL HTTP(S) endpoint URL (`{{template}}` vars supported)
+
+Options:
+      --env <ENV>
+          Environment name (defaults to workspace `default_env`)
+
+      --query <QUERY>
+          GraphQL query or mutation string
+
+      --query-file <QUERY_FILE>
+          Load GraphQL query document from `.graphql` file
+
+      --variables <VARIABLES>
+          Optional JSON variables object string
+
+      --operation <OPERATION>
+          Optional GraphQL operation name
+
+      --introspect
+          Run `__schema` introspection and summarize queries, mutations, and types
+
+      --timeout-ms <TIMEOUT_MS>
+          Request timeout in milliseconds
+          
+          [default: 15000]
+
+      --airlock
+          Scrub GraphQL data, errors, and headers through `maskkeel` Airlock
+```
+
+## recon grpc
+
+```text
+Inspect .proto schemas (zero protoc) or invoke unary/streaming native HTTP/2 gRPC endpoints
+
+Usage: recon grpc [OPTIONS] --proto <PROTO> [ENDPOINT]
+
+Arguments:
+  [ENDPOINT]
+          Target gRPC endpoint URL (`http://...` or `https://...`, required unless `--inspect`)
+
+Options:
+      --proto <PROTO>
+          `.proto` source file path (repeatable, compiled in pure Rust without `protoc`)
+
+      --include <INCLUDE>
+          Additional `.proto` import search directory (repeatable)
+
+      --service <SERVICE>
+          Service name (`pkg.Service` or bare `Service`)
+
+      --method <METHOD>
+          RPC method name
+
+      --data <DATA>
+          Request message payload as JSON string
+          
+          [default: {}]
+
+      --header <HEADERS>
+          Custom HTTP/2 metadata header (`Key: Value`, repeatable)
+
+      --inspect
+          Inspect `.proto` services/methods locally without making a network call
+
+      --env <ENV>
+          Environment name (defaults to workspace `default_env`)
+
+      --timeout-ms <TIMEOUT_MS>
+          RPC timeout in milliseconds
+          
+          [default: 15000]
+
+      --airlock
+          Scrub decoded protobuf response messages & trailers through `maskkeel` Airlock
+```
+
+## recon vault
+
+```text
+Manage the Git-committed Age encrypted team secrets vault (`.recon.secrets.age`)
+
+Usage: recon vault [OPTIONS] <COMMAND>
+```
+
+### recon vault init
+
+```text
+Initialize `.recon.secrets.age` and a local X25519 identity at `.recon/vault.key` (gitignored)
+
+Usage: recon vault init [OPTIONS]
+
+Options:
+      --recipient <RECIPIENTS>
+          Additional Age public recipient keys (`age1...`, repeatable)
+```
+
+### recon vault keygen
+
+```text
+Generate a fresh Age X25519 identity keypair for a new developer or CI runner
+
+Usage: recon vault keygen [OPTIONS]
+```
+
+### recon vault set
+
+```text
+Encrypt or update a secret inside `.recon.secrets.age` (Zero-Plaintext output)
+
+Usage: recon vault set [OPTIONS] <KEY> <VALUE>
+
+Arguments:
+  <KEY>
+          Secret key name referenced via `age://<key>`
+
+  <VALUE>
+          Plaintext secret value to encrypt into `.recon.secrets.age`
+
+Options:
+      --host <ALLOWED_HOSTS>
+          Destination hosts permitted by the Outbound Secret Firewall (repeatable)
+
+      --allow-query-param
+          Allow injecting this secret into URL query parameters
+
+      --description <DESCRIPTION>
+          Optional description of what this credential unlocks
+```
+
+### recon vault list
+
+```text
+List encrypted vault status, recipients, and entry fingerprints (Zero-Plaintext)
+
+Usage: recon vault list [OPTIONS]
+```
+
+### recon vault delete
+
+```text
+Remove an encrypted entry from `.recon.secrets.age`
+
+Usage: recon vault delete [OPTIONS] <KEY>
+
+Arguments:
+  <KEY>
+          Secret key identifier to remove
+```
+
+### recon vault add-recipient
+
+```text
+Re-encrypt `.recon.secrets.age` with an additional teammate Age public key (`age1...`)
+
+Usage: recon vault add-recipient [OPTIONS] <RECIPIENT>
+
+Arguments:
+  <RECIPIENT>
+          Recipient public key string (`age1...`)
+```
+
+## recon auth
+
+```text
+Inspect auth providers, acquire/refresh OAuth 2.0 (+PKCE) tokens, and preview AWS SigV4 / HMAC signatures
+
+Usage: recon auth [OPTIONS] <COMMAND>
+```
+
+### recon auth status
+
+```text
+Report secret provider availability and cached OAuth 2.0 token metadata (Zero-Plaintext)
+
+Usage: recon auth status [OPTIONS]
+```
+
+### recon auth oauth2-token
+
+```text
+Acquire or refresh a cached OAuth 2.0 token (`client_credentials` or `refresh_token`)
+
+Usage: recon auth oauth2-token [OPTIONS] --token-url <TOKEN_URL> --client-id <CLIENT_ID>
+
+Options:
+      --token-url <TOKEN_URL>
+          OAuth 2.0 token endpoint URL
+
+      --client-id <CLIENT_ID>
+          OAuth 2.0 client identifier
+
+      --client-secret <CLIENT_SECRET>
+          Optional client secret (`age://`, `env://`, `{{VAR}}` supported)
+
+      --scope <SCOPE>
+          Optional space-separated scope list
+
+      --audience <AUDIENCE>
+          Optional target API audience
+
+      --profile <PROFILE>
+          Cached profile identifier in `.recon/tokens.json`
+
+      --host <ALLOWED_HOSTS>
+          Permitted outbound API hosts for this token (repeatable)
+
+      --refresh
+          Refresh the existing cached `refresh_token` instead of requesting `client_credentials`
+
+      --env <ENV>
+          Environment name used when interpolating templates
+```
+
+### recon auth oauth2-login
+
+```text
+Start an interactive OAuth 2.0 Authorization Code (+PKCE) loopback login
+
+Usage: recon auth oauth2-login [OPTIONS] --auth-url <AUTH_URL> --token-url <TOKEN_URL> --client-id <CLIENT_ID>
+
+Options:
+      --auth-url <AUTH_URL>
+          OAuth 2.0 authorization endpoint URL
+
+      --token-url <TOKEN_URL>
+          OAuth 2.0 token endpoint URL
+
+      --client-id <CLIENT_ID>
+          OAuth 2.0 client identifier
+
+      --client-secret <CLIENT_SECRET>
+          Optional client secret
+
+      --scope <SCOPE>
+          Optional space-separated scope list
+
+      --audience <AUDIENCE>
+          Optional target API audience
+
+      --profile <PROFILE>
+          Cached profile identifier in `.recon/tokens.json`
+
+      --host <ALLOWED_HOSTS>
+          Permitted outbound API hosts for this token (repeatable)
+
+      --pkce
+          Enable PKCE (`S256`)
+
+      --timeout-secs <TIMEOUT_SECS>
+          Callback wait timeout in seconds
+          
+          [default: 180]
+
+      --env <ENV>
+          Environment name used when interpolating templates
+```
+
+### recon auth sign-preview
+
+```text
+Preview AWS SigV4 or custom HMAC signing headers without making an HTTP call
+
+Usage: recon auth sign-preview [OPTIONS] --url <URL> --secret <SECRET>
+
+Options:
+      --scheme <SCHEME>
+          Signing scheme: `aws_sigv4` or `hmac`
+          
+          [default: aws_sigv4]
+
+      --method <METHOD>
+          HTTP method
+          
+          [default: GET]
+
+      --url <URL>
+          Target URL to sign
+
+      --body <BODY>
+          Request body string
+          
+          [default: ""]
+
+      --access-key-id <ACCESS_KEY_ID>
+          AWS Access Key ID (for `aws_sigv4`, secret URIs supported)
+
+      --secret <SECRET>
+          AWS Secret Access Key or HMAC shared secret (`age://`, `env://` supported)
+
+      --session-token <SESSION_TOKEN>
+          Optional AWS STS session token
+
+      --region <REGION>
+          AWS region (for `aws_sigv4`)
+          
+          [default: us-east-1]
+
+      --service <SERVICE>
+          AWS service slug (for `aws_sigv4`)
+          
+          [default: execute-api]
+
+      --algorithm <ALGORITHM>
+          HMAC digest algorithm (`sha256` or `sha512`)
+          
+          [default: sha256]
+
+      --encoding <ENCODING>
+          HMAC encoding (`hex` or `base64`)
+          
+          [default: hex]
+
+      --header-name <HEADER_NAME>
+          Output HMAC header name
+          
+          [default: X-Signature]
+
+      --timestamp-header <TIMESTAMP_HEADER>
+          Optional timestamp header name for HMAC signing
+
+      --payload-template <PAYLOAD_TEMPLATE>
+          Canonical payload template for HMAC signing
+          
+          [default: {timestamp}\n{method}\n{path}\n{body}]
+```
+
+## recon mcp
+
+```text
+Run the stdio JSON-RPC 2.0 MCP server for AI coding agents
+
+Usage: recon mcp [OPTIONS]
+```
+
+## recon skill
+
+```text
+Print or install Recon's bundled SKILL.md for AI agents
+
+Usage: recon skill [OPTIONS]
+
+Options:
+      --install <INSTALL>
+          Copy bundled `SKILL.md` into `<dir>/SKILL.md`
+```
+
+## recon setup-mcp
+
+```text
+Print or write MCP client configuration snippets (`claude`, `cursor`, `windsurf`, `zed`, `vscode`)
+
+Usage: recon setup-mcp [OPTIONS]
+
+Options:
+      --client <CLIENT>
+          Target MCP client format
+
+          Possible values:
+          - claude:   Anthropic Claude Desktop / Claude Code (`mcpServers`)
+          - cursor:   Cursor IDE (`~/.cursor/mcp.json`)
+          - windsurf: Windsurf IDE (`~/.codeium/windsurf/mcp_config.json`)
+          - zed:      Zed editor (`context_servers`)
+          - vscode:   Visual Studio Code (`.vscode/mcp.json`)
+          - all:      Preview or configure every supported client format
+          
+          [default: claude]
+
+      --write
+          Write merged config into the client config file instead of dry-run preview
+
+      --config-path <CONFIG_PATH>
+          Custom target JSON config path (useful for repo-local configs or CI tests)
+```
+
+## recon doctor
+
+```text
+Diagnose local `.recon.toml`, `.http` collections, Airlock rules, Flight DB ledger & sockets
+
+Usage: recon doctor [OPTIONS]
+```
+
+## recon diff-branch
+
+```text
+Compare `.http` endpoints, ODCS/OpenAPI contracts, and env keys against a base Git ref
+
+Usage: recon diff-branch [OPTIONS] [BASE_REF]
+
+Arguments:
+  [BASE_REF]
+          Base Git ref to compare against (e.g. `origin/main`, `main`, `HEAD~1`)
+          
+          [default: main]
+
+Options:
+      --markdown
+          Render GitHub PR Markdown report instead of human summary
+
+      --fail-on-breaking
+          Exit with code 1 when breaking endpoint or schema changes are detected
+```

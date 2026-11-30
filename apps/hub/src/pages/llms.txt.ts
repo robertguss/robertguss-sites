@@ -31,6 +31,7 @@ export async function GET() {
     '- [Dana Docs llms.txt](https://dana.robertguss.com/llms.txt)',
     '- [Mo Docs llms.txt](https://mo.robertguss.com/llms.txt)',
     '- [Trusted TS Docs llms.txt](https://trusted-ts.robertguss.com/llms.txt)',
+    '- [Recon Docs llms.txt](https://recon.robertguss.com/llms.txt)',
   ];
 
   return new Response(lines.join('\n') + '\n', {
