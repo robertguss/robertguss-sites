@@ -1,18 +1,18 @@
 ---
 title: Keel Data Stack
-description: 18 single-binary Rust CLIs for modern data engineering, proof-carrying SQL auditing, FERPA/PII scrubbing, and zero-Python ML (DX + AX).
+description: One fast Rust binary for modern data engineering, proof-carrying SQL auditing, zero-PII production twins, federated querying, and pure-Rust ML (DX + AX).
 template: splash
 hero:
-  tagline: An 18-tool suite of single-binary Rust CLIs for modern data engineering, SQL auditing, FERPA/PII scrubbing, spreadsheets, and zero-Python ML — built for both Humans (DX) and AI Agents (AX).
+  tagline: One fast Rust binary consolidating 18 data, SQL trust, privacy twin, spreadsheet, querying, and pure-Rust ML engines — built for both Humans (DX) and AI Agents (AX).
   actions:
-    - text: Install Keel Stack
+    - text: Install Keel
       link: /getting-started/installation/
       icon: right-arrow
     - text: Live Interactive Demos
       link: /demos/
       variant: secondary
-    - text: View 18 Tools ↓
-      link: '#tool-catalog'
+    - text: Unified Hub Commands
+      link: /tools/hub-commands/
       variant: secondary
     - text: Sponsor this work
       link: https://robertguss.com/sponsors
@@ -25,80 +25,99 @@ import ToolCatalog from '../../components/ToolCatalog.astro';
 
 <div class="rg-stat-row">
   <div class="rg-stat">
-    <div class="rg-stat-value">18 CLIs</div>
-    <div class="rg-stat-label">Single-binary Rust tools under one contract</div>
+    <div class="rg-stat-value">1 Binary</div>
+    <div class="rg-stat-label">18 engines + unified hub verbs + legacy argv[0] shims</div>
   </div>
   <div class="rg-stat">
-    <div class="rg-stat-value">0 JVM / Lisp</div>
-    <div class="rg-stat-label">Replaces pgloader, SchemaSpy, sqlite-utils &amp; more</div>
+    <div class="rg-stat-value">0 JVM / Python</div>
+    <div class="rg-stat-label">Replaces pgloader, SchemaSpy, sqlite-utils, LightGBM &amp; more</div>
   </div>
   <div class="rg-stat">
     <div class="rg-stat-value">DX + AX</div>
-    <div class="rg-stat-label">--format auto|human|agent|json across all 18 tools</div>
+    <div class="rg-stat-label">--format agent, --fields, --max-tokens &amp; keel describe</div>
   </div>
   <div class="rg-stat">
-    <div class="rg-stat-value">18 SKILL.md</div>
-    <div class="rg-stat-label">Every binary embeds its own &lt;tool&gt; skill installer</div>
+    <div class="rg-stat-value">.keel/ Graph</div>
+    <div class="rg-stat-label">Shared schema, implicit FKs, PII &amp; rules auto-hydrated everywhere</div>
   </div>
 </div>
 
 ## Quick Install
 
 <Tabs>
-  <TabItem label="Prebuilt Wheels (uv — no Rust required)">
+  <TabItem label="Release Tarball (Fastest)">
+    ```sh
+    curl -fsSL https://raw.githubusercontent.com/robertguss/keel-stack/main/scripts/install.sh | bash
+    keel doctor
+    ```
+  </TabItem>
+  <TabItem label="Cargo (From Source)">
     ```sh
     git clone https://github.com/robertguss/keel-stack
     cd keel-stack
-    ./scripts/install.sh --method wheel
+    ./scripts/install.sh --method local
     ```
   </TabItem>
-  <TabItem label="Build from Source (Cargo)">
+  <TabItem label="Agent Skill + Completions">
     ```sh
-    git clone https://github.com/robertguss/keel-stack
-    cd keel-stack
-    ./scripts/install.sh --method cargo
+    keel skill --install .agents/skills
+    keel completions zsh > _keel
+    keel describe --format agent
     ```
   </TabItem>
-  <TabItem label="Subset + Doctor">
+  <TabItem label="Legacy Shims">
     ```sh
-    ./scripts/install.sh --method cargo --tools statkeel,mapkeel,maskkeel,sheetkeel,pgkeel,litekeel
-    ./scripts/install.sh --doctor
-    ```
-  </TabItem>
-  <TabItem label="Install All 18 Agent Skills">
-    ```sh
-    ./scripts/install-skills.sh /path/to/your-repo/.agents/skills
+    # Optional drop-in symlinks for datakeel, statkeel, auditkeel, etc.
+    keel shims install
+    keel shims status
     ```
   </TabItem>
 </Tabs>
 
+## Project Graph Workflow
+
+Initialize `.keel/` once, then run polymorphic hub verbs without repeating database URLs, primary keys, schema catalogs, or masking rules:
+
+```sh
+keel init "$DATABASE_URL" --format agent
+keel inspect --format agent
+keel check --format agent
+keel audit queries/revenue.sql --format agent
+keel fuzz queries/revenue.sql --receipt fuzz.keel.html --format agent
+keel twin --around customers.id=42 --hops 2 --peers 5 --out repro.db --format agent
+keel pr-gate --base main --verify-graph --fuzz-changed --github-comment pr.md --format agent
+```
+
 ## Why Teams Replace Tool Sprawl with Keel
 
-Most SQL and analytics environments glue together Common Lisp (`pgloader`), Java + Graphviz (`SchemaSpy`), Python ETL trees (`sqlite-utils`, `ydata-profiling`, `openpyxl`, `datacontract-cli`), and ad-hoc ML scripts—each with different exit codes, logging conventions, and brittle dependency chains.
+Most SQL and analytics stacks glue together Common Lisp (`pgloader`), Java + Graphviz (`SchemaSpy`), Python ETL trees (`sqlite-utils`, `ydata-profiling`, `openpyxl`, `datacontract-cli`), and Python ML containers—each with incompatible exit codes, logging, and dependency chains.
 
-Keel gives you **one consistent, zero-runtime-bloat binary per job**, engineered for both terminal ergonomics and AI agent reliability:
+Keel replaces all of them with **one native Rust binary (`keel`)**, engineered for both terminal ergonomics and AI agent reliability:
 
-1. **Dual-mode output (`--format auto|human|agent|json`)** — colorized TTY tables for humans; token-budgeted, zero-ANSI structured output when piped or driven by an agent.
-2. **Strict `stdout` / `stderr` separation** — payloads only on `stdout`; progress and write notices only on `stderr`.
-3. **Actionable error envelopes (`E_*`)** — stable error codes, bounded sample rows, `fix_hint`, and `retryable` flags.
-4. **Zero interactivity & clean exit codes** — never hangs on `[y/N]`; `0` clean, `1` data/audit/drift failure, `2` I/O/config error.
+1. **Dual-mode output (`--format auto|human|agent|json|md`)** — colorized TTY tables for humans; compact zero-ANSI JSON with `--fields` projection and `--max-tokens` budgets for agents.
+2. **Shared `.keel/` context** — `keel init` maps schemas, implicit normalized FKs, PII columns, and project artifacts once so `inspect`, `diff`, `check`, `audit`, `twin`, `fuzz`, `report`, and `pr-gate` work with zero repeated flags.
+3. **Live CLI discovery (`keel describe`)** — agents discover exact subcommands, flags, defaults, and exit codes on demand from one compact `SKILL.md` router.
+4. **Zero interactivity & clean exit codes** — never hangs on `[y/N]`; `0` pass, `1` quality/audit/drift/fuzz failure, `2` I/O/config/usage error.
 
 ## Architecture Flow
 
 ```text
 Sources (REST APIs · Canvas Data 2 · CSV / JSONL / Parquet / Excel · SQLite / MySQL)
    │
-   ├─► Ingest & Migrate ──► fetchkeel · dapkeel · sheetkeel · loadkeel · pgkeel · litekeel
+   ├─► Unified Hub (.keel/) ──► init · graph · inspect · diff · check · audit · fuzz · twin · report · pr-gate
+   │                            query (federated SQL) · train (pure-Rust GBDT) · explore (TTY/agent REPL)
    │
-   ├─► Storage ───────────► PostgreSQL · SQLite + FTS5
+   ├─► Ingest & Migrate ──────► keel fetch · keel pack canvas · keel sheet · keel load · keel pg · keel lite
    │
-   ├─► Quality & Privacy ─► datakeel · sqlkeel · auditkeel · mapkeel · statkeel · maskkeel
+   ├─► Storage ───────────────► PostgreSQL · SQLite + FTS5
    │
-   └─► ML & Local NLP ────► feakeel · scorekeel · driftkeel · evalkeel · textkeel
-                              ▲
-         runkeel (Zero-daemon parallel DAG orchestrator)
+   ├─► Quality & Privacy ─────► keel data · keel sql · keel audit · keel map · keel stat · keel mask
+   │
+   └─► ML & Local NLP ────────► keel fea · keel train · keel score · keel drift · keel eval · keel text
+                                   ▲
+                 keel run (Zero-daemon parallel DAG orchestrator)
 ```
 
-<h2 id="tool-catalog">Complete 18-Tool Catalog</h2>
+<h2 id="tool-catalog">Complete Engine Catalog (18 Consolidated Engines)</h2>
 
 <ToolCatalog />

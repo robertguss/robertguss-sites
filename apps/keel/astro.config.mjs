@@ -15,7 +15,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Keel Data Stack',
-      description: '18 single-binary Rust CLIs for data engineering, proof-carrying SQL auditing, FERPA/PII scrubbing, and zero-Python ML (DX + AX).',
+      description: 'One fast Rust binary for data engineering, proof-carrying SQL auditing, zero-PII production twins, federated querying, and pure-Rust ML (DX + AX).',
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/robertguss/keel-stack' },
         { icon: 'x.com', label: 'X', href: 'https://x.com/_robguss' },
@@ -28,7 +28,7 @@ export default defineConfig({
           tag: 'meta',
           attrs: {
             property: 'og:image:alt',
-            content: 'Keel Data Stack — 18 single-binary Rust CLIs for data, auditing & ML',
+            content: 'Keel Data Stack — One fast Rust binary for data, SQL trust, twins & ML',
           },
         },
         { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
@@ -38,7 +38,7 @@ export default defineConfig({
           tag: 'meta',
           attrs: {
             name: 'twitter:image:alt',
-            content: 'Keel Data Stack — 18 single-binary Rust CLIs for data, auditing & ML',
+            content: 'Keel Data Stack — One fast Rust binary for data, SQL trust, twins & ML',
           },
         },
         ...getStarlightAnalyticsHead('PUBLIC_CF_BEACON_KEEL'),
@@ -51,7 +51,7 @@ export default defineConfig({
         {
           label: 'Getting Started',
           items: [
-            { label: 'Installation', slug: 'getting-started/installation' },
+            { label: 'Installation & Legacy Shims', slug: 'getting-started/installation' },
             { label: 'Shared DX + AX Contract', slug: 'getting-started/dx-ax-contract' },
             { label: 'Live Interactive Demos', slug: 'demos' },
           ],
@@ -61,13 +61,14 @@ export default defineConfig({
           items: [
             { label: 'Proof-Carrying AI SQL Auditing', slug: 'playbooks/ai-sql-auditing' },
             { label: 'Zero-Python Postgres Data Lake', slug: 'playbooks/postgres-data-lake' },
-            { label: 'Deterministic PII / FERPA Scrubbing', slug: 'playbooks/pii-ferpa-scrubbing' },
+            { label: 'Zero-PII Twins & PII Scrubbing', slug: 'playbooks/pii-ferpa-scrubbing' },
             { label: 'Zero-Python ML Lifecycle', slug: 'playbooks/zero-python-ml' },
           ],
         },
         {
-          label: 'Tool Reference (18 CLIs)',
+          label: 'CLI Reference',
           items: [
+            { label: 'Unified Hub Commands', slug: 'tools/hub-commands' },
             { label: 'Ingest & Migrate', slug: 'tools/ingest-and-migrate' },
             { label: 'Quality, Audit & Privacy', slug: 'tools/quality-and-privacy' },
             { label: 'ML & Local NLP', slug: 'tools/ml-and-nlp' },

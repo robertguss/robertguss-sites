@@ -1,40 +1,55 @@
 ---
 title: Shared DX + AX Contract
-description: Every Keel Data Stack tool shares identical flags, stdout/stderr rules, exit codes, error envelopes, and embedded SKILL.md docs.
+description: Every Keel verb and hub command shares identical flags, JSON projection, stdout/stderr rules, exit codes, error envelopes, and live Clap discovery.
 ---
 
-All 18 CLIs in the Keel Data Stack follow the same operational contract so both human operators (**DX**) and AI coding/data agents (**AX**) move seamlessly across tools without re-learning conventions.
+Every hub command and engine verb in `keel` follows the exact same operational contract so both human operators (**DX**) and AI coding/data agents (**AX**) move seamlessly across the entire stack.
 
-## 1. Dual-Mode Output (`--format auto|human|agent|json`)
+## 1. Dual-Mode Output (`--format auto|human|agent|json|md`)
 
-- **`auto`** (default): renders readable colorized tables when connected to an interactive TTY, and switches automatically to clean, zero-ANSI structured output when piped or called by an agent.
-- **`human`**: rich terminal formatting and progress summaries.
-- **`agent`**: token-budgeted structured output designed to fit cleanly inside LLM context windows without noisy ASCII borders.
-- **`json`**: deterministic machine-readable JSON envelopes for scripts and CI checks.
+- **`auto`** (default): renders readable colorized output on interactive TTYs, and switches automatically to clean, zero-ANSI structured output when piped.
+- **`human`**: rich terminal formatting and concise summaries.
+- **`agent`**: compact, zero-ANSI JSON on `stdout` designed for programmatic parsing and LLM tool calls.
+- **`json`**: pretty-printed deterministic JSON.
+- **`md`**: GitHub-flavored Markdown tables (ideal for PR comments and docs).
 
-## 2. Strict `stdout` / `stderr` Separation
+`--format` works both before and after any verb (`keel --format agent stat profile ...` or `keel stat profile ... --format agent`).
+
+## 2. Built-In JSON Projection (`--fields` & `--max-tokens`)
+
+Keep agent context windows small without external `jq` wrappers:
+
+```sh
+# Project specific top-level or nested dot-path fields
+keel --format agent --fields ok,verdict,verification.pii_leaks_found twin --out twin.db
+
+# Deterministically bound large payloads while preserving valid JSON
+keel --format agent --max-tokens 300 map sqlite:///app.db
+```
+
+## 3. Shared `.keel/` Project Graph Hydration
+
+Run `keel init "$DATABASE_URL"` once to generate `.keel/keel.toml`, deterministic `.keel/graph.json`, and `.keel/mask.toml`. Subsequent calls to `keel inspect`, `keel diff`, `keel check`, `keel audit`, `keel twin`, `keel fuzz`, `keel report`, `keel pr-gate`, and `keel mask` automatically hydrate database URLs, schema catalogs, inferred normalized FKs, primary keys, domain rules, and PII masking configs—even from nested subdirectories.
+
+## 4. Strict `stdout` / `stderr` Separation & Error Envelopes
 
 - `stdout` emits pure data payloads only.
-- `stderr` carries progress indicators and file-write notices only.
-
-Piping `<tool> ... --format json | jq ...` never breaks on stray log lines.
-
-## 3. Actionable Error Envelopes
-
-Failures emit stable error codes (`E_*`), concise failure counts, bounded sample rows (never dumping millions of rows into an agent's context), a concrete `fix_hint`, and a `retryable` boolean flag.
-
-## 4. Zero Interactivity
-
-Keel tools **never hang on `[y/N]` prompts** in CI or headless agent shells. Destructive or target-changing operations use explicit flags and dry-run `plan` commands.
+- `stderr` carries diagnostics, notes, and JSON error envelopes (`E_*` codes with `fix_hint` and `retryable`).
 
 ## 5. Clean, Predictable Exit Codes
 
 | Exit Code | Meaning |
 | ---: | :--- |
-| `0` | Pass / clean check / migration verified |
-| `1` | Data quality, SQL audit, contract, or drift check failure |
+| `0` | Pass / clean check / verified twin / clean fuzz |
+| `1` | Data quality, SQL audit, fuzz invariant, contract, or drift failure |
 | `2` | I/O, connection, parse, CLI usage, or config error |
 
-## 6. Embedded `SKILL.md` (`<tool> skill`)
+## 6. Compact `SKILL.md` + Live `keel describe`
 
-Because docs drift from installed versions, every binary embeds its own `SKILL.md` so an agent always learns the exact behavior of the binary on `$PATH`.
+Install one compact router skill (`keel skill --install .agents/skills`), then let agents discover exact subcommands, flags, defaults, and env vars straight from the live Clap tree:
+
+```sh
+keel describe --format agent
+keel describe twin --format agent
+keel describe stat profile --format agent
+```

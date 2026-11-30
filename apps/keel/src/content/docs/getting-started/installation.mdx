@@ -1,52 +1,72 @@
 ---
-title: Installation
-description: Install all 18 Keel Data Stack binaries via prebuilt GitHub Release wheels or Cargo, verify with --doctor, and install agent SKILL.md files.
+title: Installation & Legacy Shims
+description: Install the unified keel binary via prebuilt GitHub Release tarballs, Cargo, or Homebrew, verify with keel doctor, and enable shell completions, agent skills, and legacy shims.
 ---
 
-Every tool in the Keel Data Stack ships as a standalone Rust binary and as prebuilt cross-platform Python wheels on GitHub Releases. You can install all 18 tools at once or pick a focused subset.
+Keel ships as **one unified Rust binary (`keel`)** consolidating all 18 engines, unified hub workflows (`init`, `twin`, `fuzz`, `query`, `train`, `pr-gate`, etc.), and optional legacy multi-call symlinks.
 
-## Option 1: Prebuilt Wheels via `uv` (Fastest, No Rust Compiler Needed)
+## Option 1: Prebuilt Release Binary (Fastest, No Rust Required)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/robertguss/keel-stack/main/scripts/install.sh | bash
+```
+
+`install.sh` downloads the matching platform tarball (`x86_64` / `aarch64` for Linux and macOS) from `robertguss/keel-stack` GitHub Releases, verifies `SHA256SUMS.txt`, installs `keel` to `~/.local/bin`, installs legacy multi-call shims (pass `--no-shims` to skip), and runs `keel doctor`.
+
+## Option 2: Install from Source with Cargo
 
 ```sh
 git clone https://github.com/robertguss/keel-stack
 cd keel-stack
-./scripts/install.sh --method wheel
+./scripts/install.sh --method local
 ```
 
-`install.sh --method wheel` queries the latest GitHub Release for each Keel repository (`linux-x86_64`, `linux-aarch64`, `macos-arm64`, or `macos-x86_64`) via `gh` and installs the matching binary wheel via `uv tool install --force`.
-
-## Option 2: Build from Source with Cargo
+Or build a lean core-only binary without the optional Canvas Data 2 pack:
 
 ```sh
-git clone https://github.com/robertguss/keel-stack
-cd keel-stack
-./scripts/install.sh --method cargo
+./scripts/install.sh --method local --no-default-features
 ```
 
-## Installing a Focused Subset
+## Option 3: Homebrew
 
-Pass `--tools` with a comma-separated list of any of the 18 tools:
+A Homebrew formula template is maintained in [`packaging/homebrew/keel.rb`](https://github.com/robertguss/keel-stack/blob/main/packaging/homebrew/keel.rb) with automatic shell completions and `keel doctor` verification.
+
+## Verify Installation & Legacy Multi-Call Shims
+
+Check binary health, enabled packs, core engine count, and shim status:
 
 ```sh
-./scripts/install.sh --method cargo --tools statkeel,mapkeel,maskkeel,sheetkeel,pgkeel,litekeel
+keel doctor --format agent
 ```
 
-Verify that every selected binary is on `$PATH` and print versions with `--doctor`:
+If you have existing scripts calling legacy names (`datakeel`, `statkeel`, `auditkeel`, `mapkeel`, `dapkeel`, etc.), install `argv[0]` symlinks pointing to the same `keel` binary:
 
 ```sh
-./scripts/install.sh --doctor
+keel shims install --dir ~/.local/bin
+keel shims status
 ```
 
-## Installing All 18 Bundled Agent `SKILL.md` Files
+## Shell Completions
 
-Every Keel binary embeds its own `SKILL.md` tuned to that exact binary's flags, exit codes, and error envelopes. Install all available skills into any project's `.agents/skills` directory (compatible with Claude Code, Codex, Cursor, and Antigravity):
+Generate completions directly from the live command and engine registries:
 
 ```sh
-./scripts/install-skills.sh /path/to/your-repo/.agents/skills
+keel completions bash > ~/.local/share/bash-completion/completions/keel
+keel completions zsh > ~/.zfunc/_keel
+keel completions fish > ~/.config/fish/completions/keel.fish
+keel completions powershell > keel.ps1
 ```
 
-Or extract the skill for a single tool directly:
+## Installing the Compact Agent `SKILL.md`
+
+Instead of loading 18 separate skill files into an agent's context window, `keel` embeds one compact router `SKILL.md` paired with live on-demand discovery (`keel describe <verb> --format agent`):
 
 ```sh
-statkeel skill --install .agents/skills
+keel skill --install .agents/skills
+```
+
+To also install individual per-engine skill files alongside the router skill:
+
+```sh
+./scripts/install-skills.sh --all-engines .agents/skills
 ```
