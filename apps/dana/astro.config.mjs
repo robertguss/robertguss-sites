@@ -7,15 +7,14 @@ export default defineConfig({
   markdown: {
     shikiConfig: {
       langAlias: {
-        mo: 'ruby',
-        dana: 'ruby',
+        dana: 'rust',
       },
     },
   },
   integrations: [
     starlight({
       title: 'Dana',
-      description: 'An AI-first programming language for fast, private, database-native data work.',
+      description: 'Regulated ETL authoring for AI agents and human operators over Core IR 2.1, zero-live-data MCP, and 104 Lean 4 proofs.',
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/robertguss/dana' },
         { icon: 'x.com', label: 'X', href: 'https://x.com/_robguss' },
@@ -28,7 +27,7 @@ export default defineConfig({
           tag: 'meta',
           attrs: {
             property: 'og:image:alt',
-            content: 'Dana — AI-first language for fast, private, database-native data engineering',
+            content: 'Dana v2 — Regulated ETL language with zero-live-data MCP, Core IR 2.1, and 104 Lean 4 proofs',
           },
         },
         { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
@@ -38,7 +37,7 @@ export default defineConfig({
           tag: 'meta',
           attrs: {
             name: 'twitter:image:alt',
-            content: 'Dana — AI-first language for fast, private, database-native data engineering',
+            content: 'Dana v2 — Regulated ETL language with zero-live-data MCP, Core IR 2.1, and 104 Lean 4 proofs',
           },
         },
         ...getStarlightAnalyticsHead('PUBLIC_CF_BEACON_DANA'),
@@ -52,23 +51,23 @@ export default defineConfig({
           label: 'Getting Started',
           items: [
             { label: 'Installation', slug: 'getting-started/installation' },
-            { label: 'Quickstart CLI', slug: 'getting-started/quickstart' },
+            { label: 'Quickstart & MCP', slug: 'getting-started/quickstart' },
           ],
         },
         {
           label: 'Core Guides',
           items: [
-            { label: 'Privacy & FERPA Model', slug: 'guides/privacy-and-ferpa' },
-            { label: 'Unified SQL Pushdown', slug: 'guides/sql-pushdown' },
-            { label: 'Analytics, Stats & Reports', slug: 'guides/analytics-and-reports' },
+            { label: 'Privacy, Integrity & Grain', slug: 'guides/privacy-and-ferpa' },
+            { label: 'Formats, SQLite & PostgreSQL', slug: 'guides/sql-pushdown' },
+            { label: 'Aggregations, Windows & Sinks', slug: 'guides/analytics-and-reports' },
           ],
         },
         {
           label: 'Benchmarks & Verification',
           items: [
-            { label: 'Benchmarks vs. Python & Polars', slug: 'benchmarks' },
-            { label: 'CLI Reference', slug: 'reference/cli' },
-            { label: 'Architecture, Formal Proofs & Evals', slug: 'reference/architecture-and-proofs' },
+            { label: 'Benchmarks vs. DuckDB, Polars & Pandas', slug: 'benchmarks' },
+            { label: 'CLI & MCP Reference', slug: 'reference/cli' },
+            { label: 'Architecture, Proofs & VOPR', slug: 'reference/architecture-and-proofs' },
           ],
         },
         {

@@ -1,0 +1,100 @@
+---
+title: Verification, Formal Proofs & Audit
+description: Rain's 38 kernel-checked Lean 4.36.0 theorems, 2 TLA+ TLC models, 0-conflict Bison IELR(1) oracle, Wuffs/LUF certificates, rain audit trust receipts, and honest TCB boundary.
+---
+
+Rain pairs a zero-dependency C17 Stage-0 compiler with mechanized formal models, per-site arithmetic/bounds certificates, differential fuzzing, and deterministic binary trust receipts—while explicitly documenting what remains inside the Trusted Computing Base (TCB).
+
+## Formal Models & Mechanized Gates
+
+<div class="rg-stat-row">
+  <div class="rg-stat">
+    <div class="rg-stat-value">38</div>
+    <div class="rg-stat-label">Locked Lean v4.36.0 theorems (33 core + 5 lemmas)</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">188 / 18</div>
+    <div class="rg-stat-label">SHA-256-locked defs &amp; anti-tamper checks</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">2 / 4</div>
+    <div class="rg-stat-label">TLA+ TLC models &amp; negative ablations</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">0 / 0</div>
+    <div class="rg-stat-label">Bison 3.8+ IELR(1) S/R &amp; R/R conflicts</div>
+  </div>
+</div>
+
+### 1. Hardened Lean `v4.36.0` Core Models (`formal/RainCore.lean`)
+
+Pinned via root `lean-toolchain` (`v4.36.0`) and compiled with `-DwarningAsError=true -DautoImplicit=false` and `0 sorry`:
+
+- **38 locked theorems** (`33` core proofs + `5` structural lemmas) modeling ownership/region borrowing, exact-once linear cleanup, canonical `Cown` lock ordering, `isolate` LIFO unwinding, `Float64` boundary NaN canonicalization (theorem `#31` `float_boundary_canon_equiv`), and Wuffs/LUF certificate checking (`RainCore.WuffsCert.check`, theorems `#35`–`#37`).
+- **Anti-tamper kernel gate (`formal/kernel_check.py --test-tamper`):** Locks `188` definitions by SHA-256, restricts proofs to constructive/`propext` axioms, and executes `18` tamper checks rejecting `unsafe`, `@[implemented_by]`, `@[csimp]`, `@[extern]`, `import all`, and baseline theorem weakening.
+
+### 2. Bounded TLA+ TLC Runtime Models (`formal/tla/`)
+
+Two TLC state-space models check concurrency invariants with `4` negative ablations confirming each safety property fails when broken:
+
+- **`RainCownRuntime`:** Verifies deadlock-freedom of canonical `(cid, addr)` ABBA lock sorting in `when(...)`.
+- **`RainFiberScheduler`:** Models M:N cooperative fiber scheduling, parking, and wakeup liveness.
+
+### 3. GNU Bison 3.8+ IELR(1) Grammar Oracle (`grammar/rain.y`)
+
+`grammar/rain.y` runs `%define lr.type ielr` with `%expect 0` (zero shift/reduce and zero reduce/reduce conflicts) and is cross-checked via differential parse parity against `rainc`'s normative zero-dependency C17 parser (`src/parse.c`) in `grammar/check_grammar.py`.
+
+### 4. Wuffs/LUF Proof Goals & `--emit-certs`
+
+Rain's intraprocedural Wuffs interval analyzer + PLDI 2025 Linear Upper-Bound Facts (LUF) engine (`src/interval.c`) discharges arithmetic overflow, slice bounds, `wire_view` sizes, and compact field writes at compile time:
+
+- **Structured proof goals:** Unprovable sites emit `R503` (arithmetic overflow), `R504` (slice/index/`wire_view` bounds), or `R505` (compact integer width fit) with machine-readable `obligation`, `established`, and `missing` fields in text, `--json`, LSP, and MCP outputs.
+- **Multi-module proof certificates:** `rain check --emit-certs OUT.json FILE` emits one structured JSON proof certificate per statically proved site (`arith_safe`, `width_fits`, `index_bounds`, `subslice_bounds`, directed `luf_edges`, `source_sha256`, and `prov` guard/version provenance) across all imported modules and the entry module, failing with `R902` if any proved site is dropped.
+- **Independent verification:** `formal/check_certs.py --source FILE.rain` validates source provenance, site completeness (tested via `--test-provenance-tamper`), and Lean `v4.36.0` `RainCore.WuffsCert.check`.
+
+### 5. Differential Fuzzing & Twin Specs
+
+An independent core-subset operational semantics evaluator (`tests/ref_eval.py`) runs 3-way differential fuzzing (`ref_eval == --sanitize -O0 == --release -O3` in `tests/test_diff_fuzz.py`), paired with 7,600+ stdlib twin-spec and `Eq`/`Hash`/`Ord` trait-law checks (`tests/test_twin_specs.py`) under ASan and UBSan.
+
+## Binary Trust Receipts (`rain audit`)
+
+Inspect any Rain binary's capability and verification surface in one command:
+
+```bash
+rain audit examples/workloads/http_gateway.rain
+rain audit --json --certs examples/workloads/http_gateway.rain
+rain audit --json --certs --verify-lean examples/workloads/http_gateway.rain
+```
+
+`rain audit` emits a deterministic `rain.trust_receipt.v1` report listing entry and module SHA-256 digests, OS vs. mock effect handlers, `with Panic` functions, pinned `with Ffi` symbols, Wuffs/LUF certificate counts, and the explicit Stage-0 TCB boundary. It exits non-zero if `rainc check` fails, any `rain.ffi.json` SHA-256 digest is stale or tampered, `--certs` triggers `R902`, or `--verify-lean` fails Lean 4 kernel checking.
+
+## Guarantee-vs-Evidence Matrix & Honest TCB Boundary
+
+| Property | Enforcing Mechanism | Formal / Automated Evidence | Remaining Trusted Assumptions |
+| --- | --- | --- | --- |
+| **Syntax determinism** | `src/parse.c` | Differential parity vs Bison 3.8+ IELR(1) `%expect 0` oracle (`grammar/rain.y`) | Parser-to-AST semantic fidelity in `src/parse.c` |
+| **Memory & linear safety** | MVS modes, `[r]` regions, `Linear` state machine (`src/check.c`, `src/region.c`) | 38 locked Lean 4 theorems + `18` anti-tamper checks + ASan/UBSan & VOPR | `src/check.c`, `src/region.c`, `src/emit_c.c`, `runtime/`, `clang -O3` |
+| **Bounds & overflow safety** | Wuffs intervals + PLDI'25 LUF (`src/interval.c`) | Per-site `--emit-certs` verified by Lean `v4.36.0` + provenance checks + `R902` completeness | Full CFG fixpoint/widening & non-guard propagation in `src/interval.c` |
+| **Deadlock-free `Cown` & fibers** | Static `R606` bans + canonical `(cid, addr)` sort (`runtime/rain_rt_cown.c`, `rain_rt_fiber.c`) | Lean 4 canonical lock-order proof + 2 TLA+ TLC models (`4` ablations) + TSan/ASan | C17 runtime fidelity and OS thread/`epoll`/`kqueue` semantics |
+| **Effect confinement** | Lexical `with ...` clauses + entry-module OS handler rule (`R501`/`R502`) | Static call-graph checking, `rain diff` handler audits, `rain audit` receipts | Soundness of `src/check.c`; audited `with Ffi` symbols can still perform OS side effects |
+| **C-ABI FFI supply chain** | `rain.ffi.json` SHA-256 pinning, `-MMD` header pinning, `nm`/`objdump` constructor bans | `rain ffi pin --check`, `rain audit` | **Memory & functional safety inside foreign C code is NOT verified by Rain** |
+
+### Explicit Trusted Computing Base (TCB)
+
+Compiling and running a native Rain binary trusts:
+
+1. **Stage-0 C17 compiler (`src/`)** and **C17 runtime (`runtime/`)**
+2. **Host C toolchain & platform:** `clang`, `ar`, linker, libc, OS kernel, CPU hardware
+3. **Python CLI wrapper (`tools/`):** package locking (`rain_pkg.py`), FFI auditing (`rain_ffi.py`), cache management, and `rain audit`
+4. **Lean `v4.36.0` kernel** (when `--verify-lean` is used)
+5. **Linked foreign C code (`with Ffi`):** pinned and audited for constructors/exports, but body safety is an external trust assumption
+
+### Explicit Non-Guarantees
+
+Rain does **not** claim to prevent:
+
+- **Arbitrary domain functional bugs:** Static proofs cover memory, linearity, regions, effects, and bounds/overflow safety—not domain postconditions (use `rain test`, `rain sim` VOPR, and application oracles like linearizability checkers for functional correctness).
+- **Stack exhaustion or OS OOM kills:** `isolate` catches Rain runtime traps, not `SIGKILL` or kernel OOM-killer terminations.
+- **Foreign C undefined behavior:** Any `with Ffi` C function can corrupt memory or bypass effects. Always inspect the `ffi` section of `rain audit --json`.
+- **General side-channel freedom:** `slice_ct_eq` / `Crypto.ct_eq` provides constant-time byte comparison, but Rain does not verify general timing or microarchitectural side-channel freedom.
+- **Hostile build environments:** Compromised `$RAIN_CACHE_DIR`, host `clang`, or unpinned build scripts are outside the threat model.

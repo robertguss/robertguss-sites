@@ -1,40 +1,60 @@
 ---
-title: Analytics, Stats & Reports
-description: Columnar statistics, table profiling, reshaping, SVG/terminal charts, self-contained HTML5 reports, and safe REPL exploration.
+title: Aggregations, Windows & Sinks
+description: Exact Decimal and Kulisch Float math, uniqueness-checked joins, aggregations, window functions, pivots, multi-file imports, compile-time params, and durable multi-sink execution.
 ---
 
-Dana ships batteries-included statistics and reporting primitives with zero third-party packages:
+Dana v2 provides one typed expression and relational algebra language across files, SQLite, and PostgreSQL — keeping execution deterministic, memory-bounded, and crash-recoverable.
 
-## Built-in Statistics (`use Stats`)
+## 1. Exact Numeric & Temporal Types
 
-- `table.profile()` — fast columnar summary statistics, nulls, cardinality, and quantile snapshots
-- `Stats.corr` & `Stats.linear_regression` — Pearson correlation and OLS slope/intercept/R² directly on `VmTable` columns
-- Welch `t_test`, `chi_square`, and `outliers`
-- `pivot_longer`, `pivot_wider`, and `crosstab`
+| Type | Domain & Semantics |
+| --- | --- |
+| `Int` | Signed 64-bit integer. Division and `%` truncate toward zero (`i64::MIN % -1 == 0`). |
+| `Decimal` | Exact signed coefficient with magnitude at most `2^127 - 1` at fixed scale `10^-18`; exact intermediates, single nearest-even rounding. |
+| `Float` | Finite IEEE binary64 (`1.5f`), `-0.0` normalized. `sum`, `mean`, and `rolling_mean` use a fixed **288-byte Kulisch superaccumulator (`[u64; 36]`)** with single nearest-even rounding matching `Numbers.lean`. |
+| `Date`, `Timestamp`, `Duration` | Proleptic Gregorian `Date("YYYY-MM-DD")`, UTC microsecond `Timestamp("...Z")`, signed 64-bit microsecond `Duration("PT...S")` with checked temporal arithmetic. |
+| `Bool`, `Text`, `Bytes` | Strict UTF-8 `Text` (rejecting bidi/zero-width/C0/C1 controls), lowercase hex `Bytes("00ff")`. |
 
-## Standalone SVG & HTML5 Reports
+A single suffix `?` admits `none` (no nested optionals, no implicit `Int`/`Decimal`/`Float` mixing). Explicit conversions are `to_decimal`, `to_int`, `to_float`, and `try_parse_*` (`int`, `decimal`, `float`, `bool`, `date`, `timestamp`).
 
-Generate terminal charts or self-contained HTML5/Markdown reports with embedded inline `<svg>` scatter plots, OLS trendlines, and zone summaries—still protected by Dana's compile-time sensitivity gates so no tagged `[pii]`/`[ferpa]` column can enter a public report unredacted.
+## 2. Joins, Aggregations, Windows & Pivots
 
-### Live Synthetic Telemetry Report (`dana run`)
+Every relational verb operates on ordered bags and checks schema, labels, and semantic grain statically:
 
-Generated directly by `dana run` on `240` synthetic service telemetry rows (`OLS slope = 1.435`, `intercept = 21.13`, `R^2 = 0.805`, Welch `t = -2.03` / `p = 0.0445`, `1` IQR latency spike) with 3 inline `<svg>` charts and zero external assets:
+- **Row & column transforms**: `where`, `select`, `drop`, `rename`, `derive`, `sort`, `limit`, `distinct`, `dedupe_by`, `union`.
+- **Uniqueness-checked joins**: `join_one`, `join_many_to_one`, `join_many`, `left_join_one`, `left_join_many_to_one`, `left_join_many`, `semi_join`, `anti_join`. Eligible single-consumer joins build the right index in memory and stream the left side in **`O(right)` memory**. `T` and `T?` keys are join-compatible (absent values never match).
+- **Aggregations (`group_by(...) |> summarize(...)` or bare global `summarize(...)`)**: `count()`, `count_distinct(e)`, `count_if(e)`, `sum(e)`, `mean(e)`, `stddev(e)`, `variance(e)`, `min(e)`, `max(e)`, `median(e)`, `percentile(e, 0.95)`.
+- **Window functions (`window(partition_by: [...], order_by: [...], ...)`)**: `row_number()`, `rank()`, `lag(e)`, `lead(e)`, `running_sum(e)`, `rolling_mean(e, n)`.
+- **Reshaping**: `pivot_wider(names: .kind, values: .v, columns: [a, b])` and `pivot_longer([.a, .b], names: kind, values: v)`.
 
-<p><a href="/demos/telemetry-report.html" target="_blank" rel="noopener noreferrer">Open full interactive Dana telemetry report (/demos/telemetry-report.html) ↗</a></p>
+## 3. Modules, Parameters & Inline Offline Tests
 
-<iframe
-  src="/demos/telemetry-report.html"
-  title="Dana synthetic telemetry HTML5 report demo"
-  loading="lazy"
-  style="width:100%;height:560px;border:1px solid var(--sl-color-hairline);border-radius:10px;"
-/>
+- **Local workspace imports**: `import "rel/path.dana"` loads shared `tag`, `schema`, `fn`, `pipeline`, and `param` declarations confined to the workspace (`O_NOFOLLOW`, no `..`, no symlinks). `source`, `sink`, and `test` are permitted only in the entry file so all external effects remain auditable in one place.
+- **Compile-time parameters**: declare `param run_date: Date = Date("2026-12-05")`, bind via `--param run_date=2026-12-19`, and interpolate required `Text`, `Int`, or `Date` params into single path segments (`file("reports/${run_date}.parquet")`). Bound values fold into Core IR literals and are cryptographically bound into the plan digest.
+- **Inline synthetic tests (`dana test`)**: every `test "..."` block binds each accessed source once via `fake_file(...)`, `fake_db(...)`, and `fake_secret(...)`, simulates reachable sinks in memory with zero live I/O, and reports exact assertion spans with bounded synthetic diffs.
 
-## Safe Read-Only REPL (`dana repl`)
+## 4. Durable Regulated Sinks & Recovery
 
-Explore tables interactively without mutating production databases or printing raw sensitive columns:
+```dana
+schema Student {
+  student_id: Int [pii]
+  email: Text [pii, untrusted] where .email.contains("@")
+  program: Text [ferpa, untrusted]
+  key(.student_id)
+}
 
-```sh
-dana repl --db Seminary=sqlite:///path/to/seminary.db
+source incoming = file("staging/registrar_students.jsonl") as Student
+source existing = db(Seminary, "students") as Student
+
+pipeline missing = incoming.ok
+  |> anti_join(existing, on: .student_id)
+  |> derive(email: .email.trim.lower, program: .program.trim)
+
+sink insert_missing = db_upsert(Seminary, "students", key: .student_id, allows: [pii, ferpa]) from missing
+sink quarantine = file("reports/rejected.jsonl", private: true, allows: [pii, ferpa]) from incoming.bad
 ```
 
-`untyped` exploration supports fast iterative checks while keeping sensitive columns redacted by default.
+- **Bounded memory**: `--max-memory-mb` (or `DANA_MAX_MEMORY_MB`, default `512 MiB`) enforces a fail-closed global VM/admission/sink budget with zero unencrypted temporary disk spill.
+- **Pre-effect `dana.ledger` WAL**: regulated `dana run --allow-export` writes an `fsync`'d `prepared` record under an exclusive OS lock (`0600` file, `0700` dir, `O_NOFOLLOW`, `nlink == 1`) before committing sinks, debits `release_budget` at `prepared` time (closing crash-retry bypasses), records per-sink `sink_committed` progress, and supports `--idempotency-key` and `--resume <run_id>` via `dana ledger status`.
+
+> **Product boundary (`CHARTER.md`)**: interactive REPLs, notebooks, and built-in chart/HTML presentation rendering are intentionally outside Dana v2's scope. Dana focuses strictly on verified regulated ETL and outputs clean Parquet, CSV/TSV, JSON/JSONL, SQLite, and PostgreSQL tables for downstream presentation tools.

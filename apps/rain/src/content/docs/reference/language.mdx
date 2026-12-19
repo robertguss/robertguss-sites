@@ -1,0 +1,103 @@
+---
+title: Language Reference
+description: Rain v0.11.0 type classes, lexical regions, arenas and pools, deterministic Float64, generics and static traits, wire(le/be), isolate, audited C-ABI FFI, and the 13 std/ modules.
+---
+
+Rain's normative parser lives in zero-dependency C17 (`src/parse.c`), cross-checked via differential parse parity against a GNU Bison 3.8+ IELR(1) 0-conflict grammar oracle (`grammar/rain.y`). Single-form `//` line comments are valid for external users (`/*`, `#`, `--` are lexical errors), while `--forbid-comments` turns `//` into an `R001` error for zero-comment CI and agent workspaces.
+
+## Ownership & Type Taxonomy
+
+Every Rain type belongs to exactly one ownership class:
+
+| Class | Types | Semantics |
+| --- | --- | --- |
+| **`Free`** *(copyable)* | `Int`, `Float64`, `Bool`, `Unit`, `UdpPacket`, `FileStat`, `Slice(r)`, `WireView(T, r)`, `Handle(T, r)`, `PoolHandle(T, r)`, `Cown(T)`, `wire(le/be) struct`, all-`Free` `value struct`s, all-`Free` enums, all-`Free` region views `struct Name[r]` | Freely duplicated; passed bare or with `read`. Outer `Free` values and `read`-borrowed `Owned`/region values may be read inside synchronous `when(...)` blocks. |
+| **`Owned`** *(move-only, auto-reclaimed)* | `Bytes` (32-byte SSO: up to 23 bytes inline + NUL, larger buffers single-owner heap up to 16 MiB), plain structs/enums holding non-`Free`, non-`Linear` fields | Single owner; `take` moves ownership and nulls source; compiler emits deterministic LIFO `rain_drop_<T>` on scope exit, `return`, `try`, `break`/`continue`, container free, and `isolate` unwind (0 GC/ARC). |
+| **`Linear`** *(must-consume)* | `Arena(T)`, `FrozenArena(T)`, `Pool(T)`, `List(T)`, `Map(K, V)`, `Set(K)`, `ByteBuf`, `TcpListener`, `TcpStream`, `File`, `UdpSocket`, `Dir`, `UnixListener`, `UnixStream`, `linear struct`s, and structs/`Result`s wrapping a `Linear` value | Must be consumed **exact once** on every control-flow path (`with ... close`, `defer`, `errdefer`, or explicit `take`). Never silently dropped. |
+| **`Second-Class Fn`** *(non-escaping)* | `fn([mode] T, ...) -> Ret [with Panic]` (inline closures `\|a, b\| => expr` / `\|a, b\| { ... }` and named function references) | Zero-heap stack pair `{ fn_ptr, void *ctx }`. Cannot be returned, stored in structs/containers, assigned to outer `var`s, or captured in `spawn` (`R105`). |
+
+## Signature-Only Regions `[r]`, Arenas & Pools
+
+Functions returning zero-copy views or branding arena handles declare `[r]` on signatures while callers write flat syntax with zero lifetime annotations:
+
+```rain
+struct RequestView[r] {
+    method: Slice(r),
+    path: Slice(r),
+}
+
+extern fn slice_bytes[r](buf: read[r] Bytes, start: Int, len: Int) -> Slice(r)
+```
+
+Rain separates pointer borrows from handle-backed storage:
+
+- **Interior Pointer Views (`Slice(r)` and view structs):** Borrow memory directly from an owner. Until the view's non-lexical last use in the current block, the owner cannot be mutated (`R103`/`R104`) or moved/freed (`R106`). Distinct struct field paths (`inout p.a, inout p.b` or `inout p.a, read p.b`) are allowed while overlapping prefixes fail with `R107`.
+- **Monotonic `Arena(T)` & `FrozenArena(T)`:** `Handle(T, r)` is a region-branded index token. Monotonic arenas (never calling `arena_remove`) support direct infallible indexing (`a[h]`, `a[h].field = v`) with zero `Result` unwrapping and zero generation checks (`R109` rejects mixing `arena_remove` and `a[h]` on the same arena). Calling `O(1)` `freeze(take a)` produces a `FrozenArena(T)` that preserves all existing `Handle(T, r)` validity and shares read-only across `scope { spawn [fa, h1, h2] { ... } }` threads with zero locks.
+- **Generational `Pool(T)`:** Uses `PoolHandle(T, r)` with immediate ABA-safe slot reuse; `pool_get`, `pool_set`, and `pool_remove` return `Result` and reject stale or cross-pool handles (`R109`).
+
+## Deterministic IEEE-754 `Float64`
+
+- Compiled with `#pragma STDC FP_CONTRACT OFF` and `-ffp-contract=off` (no silent target-dependent FMA contraction; use explicit `float_fma(a, b, c)` when needed).
+- Arithmetic (`+`, `-`, `*`, `/`, unary `-`, `+=`, `-=`) and comparisons follow IEEE-754 binary64 and are 100% panic-free (no `with Panic` required; no implicit `Int` / `Float64` coercion, `R303`).
+- **Boundary NaN canonicalization:** Arithmetic executes branch-free while canonical quiet NaN (`0x7ff8000000000000` for `Float64`, `0x7fc00000` for `f32`) is enforced at every observation boundary (`float_to_bits`, `float_from_bits`, `wire` encode, `Eq`/`Hash`/`Ord`, `buf_append_float`, `print_float`, `float_min`, `float_max`).
+- Built-in `Eq`, `Hash`, and `Ord` on `Float64` implement canonical `totalOrder` (`-0.0 == +0.0`, all NaNs equal and strictly `> +Inf`), enabling `Map(Float64, V)`, `Set(Float64)`, and `Sort.sort_list[Float64]` without a `PartialOrd` split.
+
+## Monomorphized Generics, Static Traits & `derive`
+
+`struct`, `enum`, and `fn` declarations combine uppercase type parameters with optional trait bounds and lowercase region parameters inside `[...]`:
+
+```rain
+derive(Eq, Hash, Ord)
+pub struct MetricKey {
+    host: Bytes,
+    port: u16,
+    weight: f64,
+}
+```
+
+- **Built-in traits:** `Eq`, `Hash`, and `Ord` ship with impls for `Int`, `Float64`, `Bool`, `Bytes`, and `Slice(r)`.
+- **Compiler-intrinsic `derive(Eq, Hash, Ord)`:** Supported on `struct`, `value struct`, `wire(le/be) struct`, `enum`, and generic types (conditional on concrete field/variant bounds); rejected on `linear`/`arena` structs with `R315`.
+- **Zero-vtable qualified dispatch:** `Eq.eq(read a, read b)`, `Hash.hash(read k)`, `Ord.cmp(read a, read b)`, and user `MyTrait.method(read x)` are statically monomorphized with decidable coherence and orphan checking (`R315`).
+
+## Storage Widths & Zero-Copy `wire(le)` / `wire(be)`
+
+Compact widths (`u8`, `u16`, `u32`, `i8`, `i16`, `i32`, `i64`, `f32`, `f64`) are storage-only struct fields (`R303` on locals/params). Reading an integer field widens to `Int` and seeds Wuffs intervals; writing requires Wuffs to prove range fit (`R505`).
+
+`wire(le) struct` and `wire(be) struct` define packed, alignment-1, padding-free `Free` wire formats (`<= 1 MiB`, acyclic, `R311`) with zero-copy views:
+
+- `wire_size(T) -> Int`
+- `wire_view(T, Slice(r)) -> WireView(T, r)` (zero-check when Wuffs + LUF proves `slice_len(s) >= wire_size(T)`, else `R504`)
+- `wire_view_checked(T, Slice(r)) -> Result(WireView(T, r), Int)`
+- `wire_append(inout ByteBuf, T) -> Result(Unit, Int)`, `wire_to_bytes(T) -> Result(Bytes, Int)`, `wire_decode(T, Slice(r)) -> Result(T, Int)`
+
+## Zero-GC Fault Containment (`isolate`)
+
+`let r = isolate { ... yield val }` evaluates a panic-capable block into `Result(T, Int)` while discharging `with Panic` lexically. Static isolation barriers (`R608`) forbid mutating outer `var`s, touching outer `Cown`s, running `scope`/`spawn`, calling outer closures, or yielding `Linear`/local-borrowed values. On any trap (div-by-zero `err(90)`, signed overflow `err(91)`, byte-range trap `err(92)`, or explicit `panic(code)`), Rain unwinds local `with`, `defer`, armed `errdefer`, `with cown`, SSO `Bytes` drops, `handle` frames, and held `when` locks in strict LIFO order with 0 leaked bytes.
+
+## Audited C-ABI FFI & `rain ffi pin`
+
+External C code lives behind `extern fn c_sym(...) -> Ret with Ffi` verified against SHA-256-pinned `rain.ffi.json` manifests discovered at each package root (or module directory) with multi-package composition and per-package symbol ownership:
+
+- **Allowed C-ABI types:** Parameters `Int`, `Float64`, `Bool`, `Unit`, `Slice(r)`, `read Bytes` (`const uint8_t *ptr, uint32_t len`), and `inout ByteBuf` (`uint8_t *dst, uint32_t cap, uint32_t *out_len` with abort guard on `*out_len > cap`); scalar returns `Int`/`Float64`/`Bool`/`Unit`.
+- **Supply-chain & runtime guards:** `nm`/`objdump`/`otool` audit rejects unlisted global exports and init/fini constructors (`.init_array`/`__mod_init_func`), `-MMD` depfiles enforce SHA-256 pinning of local `#include` headers, library modules cannot discharge `handle Ffi with AuditedFfi`, and every foreign call saves/restores hardware FP control state (`MXCSR`/x87 on x86-64, `FPCR` on AArch64, `<fenv.h>` elsewhere).
+- **Digest pinning:** Run `rain ffi pin` to update digests and `rain ffi pin --check` in CI to fail on stale or tampered C shims, archives, or headers.
+
+## Standard Library (`std/` — 13 Pure-Rain Modules)
+
+All 11 fallible `std/` modules return typed `Free` `derive(Eq)` error enums (zero public `Result(..., Int)` signatures). Inspect any module from your terminal with `rain doc std.<Module>`.
+
+| Module | Error Enum | Summary |
+| --- | --- | --- |
+| `std.Http` | `HttpError` | RFC 9112 smuggling-hardened HTTP/1.1 request/response parser (`HttpReqView[r]`, `HttpResView[r]`), chunked decoder, response writers, closure-driven `serve`/`serve_conn`, and `Http.request*` client (64 KiB header / 16 MiB message caps) |
+| `std.Json` | `JsonError` | Linear `JsonDoc` DOM parser & serializer (`JsonVal` separating exact 64-bit `JInt` from `Float64` `JNum`), construction helpers, and `Json.encode` / `Json.stringify` |
+| `std.Str` | `StrError` | Region-polymorphic zero-copy ASCII slice utilities (`trim`, `find`, `rfind_byte`, `eq_ci`, `starts_with`, `ends_with`, `strip_prefix`/`suffix`, case conversion into `ByteBuf`) |
+| `std.Crypto` | `CryptoError` | Pure-Rain SHA-256, HMAC-SHA256, hex encoding, and non-inline constant-time `Crypto.ct_eq` |
+| `std.Sort` | *(infallible)* | Zero-allocation bounded-depth Introsort (`<= 63` stack frames with heapsort fallback): `sort_list`, `sort_range`, `sort_by`, `sort_range_by`, `is_sorted*`, `binary_search*` |
+| `std.Math` | *(infallible)* | Bit-exact IEEE-754 binary64 constants (`PI`, `TAU`, `E`, `LN2`, `SQRT2`, ...) and transcendentals (`exp`, `log`, `pow`, `sin`, `cos`, `tan`, `atan2`, `hypot`, `clamp`, `lerp`) |
+| `std.Url` | `UrlError` | Zero-copy `UrlView[r]` origin-form and HTTP(S) URL parser, `query_get`, and percent-encode/decode |
+| `std.Base64` | `Base64Error` | Standard and URL-safe Base64 encode/decode appending into `inout ByteBuf` |
+| `std.Utf8` | `Utf8Error` | Strict RFC 3629 UTF-8 validation (`is_valid`), rune counting (`count`), and stepping (`next_rune`) |
+| `std.Path` | `PathError` | Path normalization (`clean`, `join`, `basename`, `dirname`, `extension`) and CWE-22-safe `Path.safe_rel` |
+| `std.Cli` | `CliError` | `Env`-backed `collect_args` and schema-aware flag/option/positional parsing (`has_flag_with`, `get_option_with`, `positional_at_with`) honoring `--` |
+| `std.Fmt` | `FmtError` | General-purpose `ByteBuf` formatters (`append_slice`, `append_int`, `append_float`, `append_bool`, `append_crlf`, `append_kv_line`) |
+| `std.Log` | `LogError` | Atomic structured UTF-8 JSON-line logging (`LogField` / `LogVal`) to `ByteBuf` or `Clock, Stdio` |

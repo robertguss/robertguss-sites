@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-/**
- * Fetches live repository, star, and latest release metadata for Robert Guss's
- * open-source portfolio using the `gh` CLI (if authenticated) or unauthenticated
- * GitHub REST API, falling back gracefully to existing cached stats when offline
- * or rate-limited.
- */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -14,50 +8,38 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const OUT_PATH = resolve(__dirname, '../packages/shared/src/data/github-stats.json');
 
 const FLAGSHIP_REPOS = [
-  'keel-stack',
-  'runkeel',
-  'fetchkeel',
-  'dapkeel',
-  'datakeel',
-  'loadkeel',
-  'sqlkeel',
-  'statkeel',
-  'mapkeel',
-  'pgkeel',
-  'litekeel',
-  'maskkeel',
-  'sheetkeel',
-  'auditkeel',
-  'scorekeel',
-  'driftkeel',
-  'evalkeel',
-  'textkeel',
-  'feakeel',
-  'dana',
+  'rain',
+  'mist',
+  'drain',
+  'raindb',
+  'rainkv',
   'mo',
-  'arvo',
-  'modb',
-  'motet',
-  'mosh',
-  'mobrowse',
-  'vellum',
+  'dana',
   'trusted-ts',
+  'keel',
   'recon',
   'codeknife',
-  'homebrew-tap',
-  'Astro-Theme-Creek',
-  'claude-code-toolkit',
-  'bmad_automated',
+  'mirage',
+  'pulse',
   'agent-skills',
   'bron',
+  'reformed-bible-study',
+  'thunderfall',
+  'speak',
   'qgate',
+  'homebrew-tap',
 ];
 
 const FALLBACK_VERSIONS = {
-  dana: 'v0.7.2',
-  mo: 'v0.4.2',
-  'trusted-ts': 'v0.23.0',
-  runkeel: 'v0.1.0',
+  rain: 'v0.11.0',
+  rainkv: 'v0.1.1',
+  mo: 'v0.9.5',
+  dana: 'v0.12.2-beta',
+  'trusted-ts': 'v0.27.0',
+  keel: 'v0.1.0',
+  recon: 'v0.3.2',
+  codeknife: 'v0.2.0',
+  mirage: 'v0.2.0',
 };
 
 function loadExisting() {
@@ -171,10 +153,7 @@ async function main() {
           homepageUrl: raw.homepage ?? '',
         };
       } catch {
-        // Repo inaccessible or missing
       }
-    } else if (!info && name === 'trusted-ts') {
-      isPrivate = true;
     }
 
     let latestRelease = prev.latestRelease ?? FALLBACK_VERSIONS[name] ?? null;
@@ -194,14 +173,12 @@ async function main() {
           latestRelease = rels[0].tagName;
         }
       } catch {
-        // keep previous/fallback
       }
     } else if (!isPrivate) {
       try {
         const rel = await fetchPublicJson(`https://api.github.com/repos/robertguss/${name}/releases/latest`);
         if (rel?.tag_name) latestRelease = rel.tag_name;
       } catch {
-        // keep previous/fallback
       }
     }
 
@@ -217,8 +194,7 @@ async function main() {
     };
   }
 
-  const keelRepos = FLAGSHIP_REPOS.filter((n) => n === 'keel-stack' || n.endsWith('keel'));
-  const keelStars = keelRepos.reduce((sum, n) => sum + (repos[n]?.stars || 0), 0);
+  const keelStars = repos.keel?.stars || 0;
 
   const payload = {
     generatedAt: new Date().toISOString(),

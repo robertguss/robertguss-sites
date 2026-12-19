@@ -1,16 +1,18 @@
 ---
 title: Object-Capabilities & Safety
-description: Zero ambient authority, monotonic capability narrowing, kernel confinement, pure safe Rust runtime, and deterministic test fakes.
+description: Zero ambient authority, monotonic capability narrowing, kernel confinement, four-layer zero-trust supply chain, and honest pre-1.0 security scope in Mo v0.9.5.
 ---
 
-In Mo, a function cannot perform I/O unless a capability value is passed explicitly in its signature. Top-level `main` receives only the capabilities it declares:
+In Mo, a function cannot perform I/O unless a capability value is passed explicitly in its signature. Top-level `main` receives only the capabilities it declares, and `durable actor` blocks receive no capabilities at all:
 
 - `Args`, `Env`, `Console`
-- `Files`, `ReadFiles`, `Files.File` — directory-confined via Linux `openat2` `RESOLVE_BENEATH` or component-wise `O_NOFOLLOW` traversal (never escaping via `..` or symlinks)
+- `Files`, `ReadFiles`, `Files.File` — directory-confined via Linux `openat2` (`RESOLVE_BENEATH`) or component-wise `O_NOFOLLOW` traversal (never escaping via `..` or symlinks)
 - `Clock`, `Random`, `SecureRandom`
-- `Network`, `Connection` — TCP + TLS 1.2+ via pure-Rust `rustls` with system roots
-- `Sqlite`, `Sqlite.Database` — bundled SQLite with WAL mode, `PRAGMA foreign_keys = ON`, directory confinement, and authorizer blocking `ATTACH`/`VACUUM INTO`/extensions
-- `Command` — shell-free subprocess execution backed by Linux Landlock + seccomp child confinement
+- `Network`, `Connection` — non-blocking TCP + TLS 1.2+ via pure-Rust `rustls` with system roots and SSRF / DNS-rebinding protection
+- `HttpServer` — non-blocking `mio` (`epoll`/`kqueue`) HTTP/1.1, TLS, streaming, SSE, and WebSocket transport brick with zero-DNS IP or exact-`"localhost"` bind resolution
+- `Sqlite`, `Sqlite.Database` — bundled SQLite creating new databases atomically with mode `0600`, `PRAGMA foreign_keys = ON`, `TRUSTED_SCHEMA = false`, PRAGMA allowlist, `max_page_count` and progress-step limits, and authorizer blocking `ATTACH`, `DETACH`, `VACUUM INTO`, and extensions
+- `Command`, `Command.Process` — shell-free subprocess execution that fails closed without OS confinement, denies network by default, scrubs dangerous environment variables (`PYTHON*`, `NODE_*`, `RUBY*`, `PERL5*`, `JAVA_TOOL_OPTIONS`, `GIT_*`, `*_PROXY`, `SSL_CERT_*`, `IFS`, `ZDOTDIR`, and related loaders), and enforces `RLIMIT_NOFILE` (`1024`) and `RLIMIT_FSIZE` (`256 MiB`)
+- `Processes` — lightweight BEAM-style isolated-heap processes where spawning passes only explicitly attenuated capabilities
 
 ## Monotonic Narrowing
 
@@ -18,14 +20,39 @@ Capabilities can only become **narrower**, never wider:
 
 - `files.within("reports").read_only`
 - `network.allow_hosts(["api.github.com:443"])`
-- `command.within(dir).allow_programs(["git"])`
+- `http_server.allow_bind("127.0.0.1", 8080)`
+- `command.within("tools").allow_programs(["git"])`
+- `command.allow_loopback(narrowed_net)` (requires a narrowed `Network` whose allowlist permits loopback; denied on unnarrowed `Network`)
 
-`mo diff` flags any capability authority expansion automatically in code review.
+`Network` blocks loopback, RFC1918, CGNAT, link-local/metadata (`169.254.169.254`), ULA, IPv4-mapped IPv6, NAT64, 6to4, and Teredo addresses on both unnarrowed calls and DNS rebinding, permitting non-global targets only when explicitly named as a literal IP or `"localhost"` in `allow_hosts`.
 
-## Zero-I/O Deterministic Fakes
+Under `mo serve --data DIR`, `Files`, `ReadFiles`, and `Sqlite` protect reserved durable-actor stores (`service.sqlite*`, `actors.sqlite*`, `actors/`) via ASCII-case-insensitive prefix checks and resolved `(st_dev, st_ino)` checks, while `Command` fails closed at `DIR` root until narrowed to a non-store subdirectory with `Command.within(...)`.
 
-Every capability has an in-memory spec double (`Console.fake()`, `Files.in_memory(...)`, `Clock.fixed(...)`, `Random.seeded(...)`, `Network.fake(...)`, `Sqlite.in_memory()`, `Command.fake(...)`). The `MOBC` v0.3 bytecode verifier rejects fake constructors outside spec blocks so production builds can never forge authority.
+## Four-Layer Zero-Trust Supply Chain
 
-## 100% Pure Safe Rust Toolchain
+1. **Layer 0 — Zero build-time execution:** `mo.toml` and `kit.toml` reject `build`, `hooks`, `scripts`, `postinstall`, `preinstall`, and `macros` (`E1110`). `mo deps` disables git hooks, `core.fsmonitor`, and submodules and verifies file SHA-256 digests against `mo.lock`.
+2. **Layer 1 — Embedded stdlib bricks (`lib/`):** Audited standard library embedded in the `mo` binary.
+3. **Layer 2 — Owned source kits (`mo kit`):** Copy-into-your-repo scaffolds (`mo kit add`) owned and inspected directly as normal `.mo` files.
+4. **Layer 3 — Spec Recipes (`mo check --recipe`):** Shared interface signatures, capability ceilings, `examples`, `promise`s, and `test`s verified against locally written implementations.
+5. **Layer 4 — Capability-jailed dependencies (`mo.toml`):** Omitting `allow` on a dependency defaults strictly to `allow = []` (pure code only). Transitive paths intersect ceilings, `MOBC` v0.5 encodes each module's 64-bit `capability_mask` for load-time bytecode verification (including `MapVal`/`MapKey`/`SetElem`/`Host`/`CallClosure` flow), and `mo diff` alarms (`capability_widened`, exit code `3`) whenever any dependency ceiling expands.
 
-All 17 workspace crates enforce `#![forbid(unsafe_code)]`, `unwrap_used = "deny"`, zero OpenSSL, and zero dynamic `libsqlite3`.
+## Zero-I/O Deterministic Fakes & Bytecode Verification
+
+Every capability has an in-memory spec double (`Console.fake()`, `Files.in_memory(...)`, `Clock.fixed(...)`, `Random.seeded(...)`, `SecureRandom.seeded(...)`, `Network.fake(...)`, `Network.fake_scripted(...)`, `HttpServer.fake()`, `Sqlite.fake()` / `Sqlite.in_memory()`, `Command.fake(...)`, `Processes.simulated(seed)`).
+
+The load-time `MOBC` v0.5 verifier (`VerifiedBytecode` typestate) verifies types, Perceus ownership/RC balance, control flow, work-budgeted linear fixpoints, global initializer closure ordering, and module capability masks before execution — rejecting spec-only fake constructors outside tests, examples, and promises.
+
+## Platform Child Confinement
+
+| Boundary | Linux | Apple Silicon macOS |
+| --- | --- | --- |
+| `Command` filesystem | Landlock ABI 3+ (system paths, executable, work/temp dirs, explicit grants) | Seatbelt (`/usr/bin/sandbox-exec`, canonical paths + explicit grants) |
+| `Command` network | Seccomp + Landlock ABI 4+ (network denied by default; opt-in loopback ports) | Seatbelt (network denied by default; opt-in loopback ports) |
+| `mo run --sandbox` | Two-stage confined compile & run with Landlock, Seccomp, CPU/AS/core rlimits & `--max-work` | Two-stage confined compile & run with Seatbelt, CPU/core rlimits & `--max-work` |
+| Upgrade compile child | Landlock writes confined to scratch dir; Seccomp denies network | Seatbelt confines scratch dir and denies network (or fail-closed unless `--unconfined` where unsupported) |
+
+## Honest Security Scope & Known Gaps (`v0.9.5`)
+
+- **Rust TCB:** 17 of 18 workspace crates enforce `#![forbid(unsafe_code)]`; optional Cranelift `mo-jit` quarantines two `unsafe` blocks (native entry and executable memory reclamation) to its 80-line `trampoline.rs`. Zero OpenSSL and zero dynamic system `libsqlite3`, though SQLite itself is bundled C code via `rusqlite`, `ring` contains C/assembly crypto primitives, and `mo-jit` emits native machine code.
+- **Verified bytecode, not verified compiler:** `mo-vm` and `mo-jit` require `VerifiedBytecode`, but Lean 4 proofs cover pure sequential Mo Core plus 28 modeled I/O ops — not the full bytecode compiler, BEAM scheduler, or host adapters.
+- **Resource & OS boundaries:** Hierarchical `--max-heap` (`HeapBudget`) bounds root, child, mailbox, exit-message, and HTTP handler VM memory, while native C/OS allocations (SQLite page cache, TLS buffers, OS thread stacks) rely on worker/connection limits and OS `rlimit`s. Concurrent external filesystem mutations and power-loss disk firmware reordering remain outside current guarantees.

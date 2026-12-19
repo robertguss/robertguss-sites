@@ -1,25 +1,64 @@
 ---
 title: Formal Verification & Security Model
-description: Verus kernel proofs, Lean 4 zero-sorryAx theorems, Kani 18/18 harnesses, @tsmodel specs, and incremental Z3 proofs with SARIF 2.1.0 & certificates.
+description: Verus 149 proofs, Lean 4 zero-sorryAx (7 Verify.lean meta-theorems), Kani 20/20 harnesses, @tsmodel 7/7 specs, Z3 4.16.0 proofs, audited unsafe inventory, and honest pre-1.0 boundaries.
 ---
 
-`trusted-ts` pairs audited workspace `unsafe` discipline (`unsafe_op_in_unsafe_fn = "deny"`, `clippy::undocumented_unsafe_blocks = "deny"`, zero `unsafe` in parser, compiler, Z3 verifier, JSON parser, or OSV auditor) with layered mechanized proofs:
+import { Aside } from '@astrojs/starlight/components';
 
-## 1. Verus Unbounded Kernel Proofs (`143` Verified, `0` Errors)
-Proves functional correctness, absence of arithmetic overflow, and memory bounds across `Meter`, NaN-boxed `Value` (`Tag::Set` and `Tag::Map` isolation), power-of-two `Buddy` allocators (`arena.rs`), `Region`, `Object`/`Array`/`Str`, and `Map`.
+`trusted-ts` enforces workspace-wide `unsafe` lints (`unsafe_op_in_unsafe_fn = "deny"`, `clippy::undocumented_unsafe_blocks = "deny"`) across its 9-crate workspace (`tts-kernel`, `tts-wal`, `tts-engine`, `tts-prove`, `tts`, plus non-core library crates `tts-dx`, `tts-studio`, `tts-vm`, `tts-lsp`) and layers mechanized proofs across memory, VM semantics, protocol durability, and application invariants.
 
-## 2. Lean 4 Soundness Proofs (`0 sorryAx`)
-Audited automatically by `lean/AxiomAudit.lean`:
-- `NanBox.lean`, `Crossing.lean`, `StackSafety.lean`, and `Preemption.lean`
-- **5 meta-theorems in `Verify.lean`:**
-  1. `rollback_preserves_invariant`
-  2. `inductive_vc_sound`
-  3. `taint_crossing_noninterference`
-  4. `hoare_loop_sound` (`/** @invariant ... */`)
-  5. `cps_frame_isolation_sound`
+## 1. Verus Unbounded Kernel Proofs (`149` Verified, `0` Errors)
 
-## 3. Kani Bounded Model Checking (`18 / 18` Harnesses Verified)
-Verifies NaN-boxing, buddy coalescing, `heap_and_stack_never_alias`, 64-bit `x86_64`/`aarch64` seccomp BPF specs (`never_list_is_always_refused_with_enosys`), `Map`/`Array`/`Object` layouts, operand-stack safety, bounded Thompson NFA compilation (`<= 256` states), `tts_kernel::crypto` SHA-256/HMAC/`ct_eq`, and strict Base64 round-trips.
+Proves functional correctness, absence of arithmetic overflow, and bounded word access across `Meter` (including `Meter::peak` monotonicity and capacity invariants), NaN-boxed `Value` (`Tag::Set` `SET_BIT = 1 << 46`, `Tag::Map` `MAP_BIT = 1 << 47`, and `Tag::Obj` bit-disjointness plus `as_map_view()`), power-of-two `Buddy` allocators (`arena.rs`), `Region`, `Object`/`Array`/`Str`, and `Map`.
 
-## 4. `@tsmodel` Protocol Specs (`6 / 6`) & Incremental Z3 (`tts prove`)
-`tts prove` runs persistent incremental `Z3Session` workers (`--jobs=1..64`) discharging `init_invariant`, `loop_invariant`, `handle_no_panic`, `inductive_invariant`, and phantom `__label` crossing taint flows—caching **only `VERIFIED`** SHA-256 results (`--cache`) and emitting deterministic `--json`, **SARIF 2.1.0** (`--sarif`), and Markdown Proof & Capability Certificates (`--cert`).
+## 2. Lean 4 Mechanized Proofs (`0 sorryAx`, Lean `v4.36.0`)
+
+Audited automatically by `lean/AxiomAudit.lean` so no theorem depends on `sorryAx`. These are standalone abstract transition and verification-condition models covering:
+
+- `NanBox.lean` (64-bit NaN-tag disjointness & rebasing across `Tag::Set`, `Tag::Map`, `Tag::Obj`)
+- `Crossing.lean` (termination and soundness of fuel-sliced cyclic `MessageType` checking, signed-zero canonical equivalence, duplicate-free wide-object lookup)
+- `StackSafety.lean` (41-opcode operand-stack and exception-handler frame bounds across Engine Contract v25 opcodes)
+- `Preemption.lean` (observational equivalence of preempted turns and incremental region copying)
+- **`7` meta-theorems in `Verify.lean`:**
+  1. `rollback_preserves_invariant` — pre-turn rollback preserves `invariant(state)` on arbitrary traces.
+  2. `inductive_vc_sound` — `init_invariant` + `handle_no_panic` + `inductive_invariant` imply zero faults and zero rollbacks.
+  3. `taint_crossing_noninterference` — explicit-flow static `__label` taint checking enforces crossing non-interference assuming `/** @sanitizer */` helpers actually redact protected data (excludes implicit control-flow channels).
+  4. `hoare_loop_sound` — Floyd-Hoare `/** @invariant ... */` Initiation, Consecution, and Body No-Panic obligations imply fault-free loops for arbitrary iteration counts.
+  5. `cps_frame_isolation_sound` — `async` CPS continuation frames isolate per-turn `workingState` and restore identically on `invariant_violated` rollback.
+  6. `migrate_preserves_invariant_sound` — `migrate_no_panic` + `migrate_preserves_invariant` guarantee guarded schema migrations preserve `invariant(state)`.
+  7. `serial_workflow_no_lost_update` — a matching resume commits the active workflow before the next queued trigger starts on its state.
+
+## 3. Kani Bounded Model Checking (`20 / 20` Harnesses Verified)
+
+Verified under Kani `0.68.0` / CBMC `6.11.0` (`cargo kani -p tts-kernel`):
+
+- `value.rs` (`2`): `number_roundtrip_and_canonical_nan`, `reference_and_singleton_disjointness`
+- `arena.rs` (`2`): `page_bits_refines_ordered_set`, `bounded_buddy_never_overlaps_and_coalesces`
+- `region.rs` (`1`): `heap_and_stack_never_alias`
+- `seccomp.rs` (`3`): 64-bit `x86_64` and `aarch64` cBPF spec equivalence in every mode, plus `never_list_is_always_refused_with_enosys`
+- `kani_proofs.rs` (`12`): `Map` insertion/resize/tombstone/compaction, UTF-16 `Str` join/slice, `Array` push bounds, `Object` chunk consistency, `2` `verify_function_stack` exception-handler & operand-stack safety harnesses, Slice 20 built-ins & `Tag::Set`/`Tag::Map`/`Tag::Obj` disjointness, bounded Thompson NFA regex compilation, `tts_kernel::crypto` SHA-256/HMAC/`ct_eq`, and strict Base64 round-trips
+
+## 4. `@tsmodel` Protocol Specs (`7 / 7`) & Z3 `4.16.0` (`tts prove` / `tts-box attest`)
+
+- **`@tsmodel` (`7 / 7`, `471,988` states, `0` violations, `0` stale anchors):** Exhaustively model-checks `host-start.ts`, `ask.ts`, `flow.ts`, `peers.ts`, `supervision.ts`, `durability.ts` (including suspended timer checkpointing and hash-chain continuity), and `kv-tail.ts` (KV commit-acknowledgment fence and crash tail recovery), anchored to Rust implementation sites via `tsmodel.lock`.
+- **Z3 `4.16.0` (`tts prove`):** Persistent incremental `Z3Session` workers (`--jobs`), `VERIFIED`-only `SHA-256` proof caching (`tts-prove-cache-v13`), **SARIF 2.1.0** (`TTS001`–`TTS006`), failing counterexample test generation (`--emit-test`), Houdini candidate `@invariant` hints, and Markdown Proof & Capability Certificates (`--cert`) that bind into Ed25519-signed `tts-box attest` boot attestations (`--require-attest`).
+
+## 5. Audited `unsafe` Inventory (`v0.27.0`)
+
+Every `unsafe` block carries a compile-enforced `// SAFETY:` justification:
+
+- **Workspace production code (`87` blocks outside Kani, `2` Kani blocks):** `tts-kernel` (`21` + `2` Kani: `mmap`/`madvise` regions, bounded word slices, UTF-16 image view, ASCII Base64), `tts-engine` (`4`: stdio/poll + Linux `PR_SET_THP_DISABLE`), and `src/` (`62`: Linux Landlock/seccomp/cgroup `21`, macOS Seatbelt `10`, Linux `inotify` `6`, non-blocking pipe/socket/TLS/signal I/O `25`).
+- **`0` `unsafe` blocks** in `tts-wal`, `tts-prove`, `tts-dx`, `tts-studio`, `tts-vm`, `tts-lsp`, parser, compiler, CPS lowerer, JSON parser, OSV auditor, `attest/`, `host/{codemode,kv_overlay,kv_crypto}.rs`, and `cli/cage.rs`.
+- **Tests & standalone N-API wrapper:** `74` integration-test blocks (`tests/`) plus `19` zero-dependency Node-API v8 C FFI blocks in standalone `packages/vm/native/` (wrapped with `panic = "unwind"` + `catch_unwind`).
+
+## 6. Honest Pre-1.0 Security & Stability Boundaries
+
+<Aside type="caution" title="Pre-1.0 Audit Verdict & Explicit Scope Limits">
+  The `v0.27.0` pre-1.0 security audit passed with **0 Critical, 0 High, and 0 Open P0 findings**, and will be re-verified before any future `v1.0.0` cut. Contracts remain pre-1.0 (`0.x`) and are **not yet frozen**.
+</Aside>
+
+1. **Host & kernel trust boundary:** Compromised host kernels, hardware, or same-UID/`root` host attackers remain outside the user-space sandbox boundary. On macOS, `sysctl-read` required for startup allows native code in a box to inspect arguments and—where XNU permits—environment data of same-UID host processes (unlike Linux Landlock/seccomp).
+2. **Hardware side channels:** Microarchitectural and speculative-execution side channels (Spectre/MDS) are not mitigated by the software VM.
+3. **Explicit-flow taint & sanitizers:** Static `__label` crossing taint enforces explicit data flows and excludes implicit control-flow channels; `/** @sanitizer */` authorizes declassification without proving redaction semantics inside the sanitizer body.
+4. **Abstract Lean models vs. source extraction:** Lean 4 proofs verify standalone abstract semantics and verification-condition soundness (`0 sorryAx`), complemented by Verus/Kani proofs directly on `tts-kernel` Rust code and Gate B differential fuzzing.
+5. **Operational responsibilities:** Operators remain responsible for host disk quotas (`--db` WAL with `limits.compactEvery`) and upstream L3/L4 volumetric DDoS mitigation.

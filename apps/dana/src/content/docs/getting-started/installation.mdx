@@ -1,14 +1,15 @@
 ---
 title: Installation
-description: Install Dana via Homebrew, mise, prebuilt GitHub Release binaries, or Cargo.
+description: Install Dana v2 (0.12.2-beta) via Homebrew or build from source with Cargo.
 ---
 
-## Homebrew (macOS & Linux)
+## Homebrew (macOS Apple Silicon & Linux `x86_64`)
 
-Install on macOS (Apple Silicon / Intel) or Linux via `robertguss/homebrew-tap`:
+Install prebuilt binaries on Apple Silicon macOS and `x86_64` Linux via `robertguss/homebrew-tap`:
 
 ```sh
 brew install robertguss/tap/dana
+dana --version
 ```
 
 Upgrade later:
@@ -17,37 +18,28 @@ Upgrade later:
 brew update && brew upgrade dana
 ```
 
-Prebuilt release binaries install directly on Apple Silicon macOS and `x86_64` Linux; Intel macOS and ARM Linux build from source via Cargo + `pkg-config`.
-
-## `mise`
-
-Manage `dana` alongside your development toolchain:
-
-```sh
-mise use -g github:robertguss/dana@latest
-```
+Intel macOS, ARM Linux, and `--HEAD` builds automatically compile from source with Rust — **no system OpenSSL, SQLite, or `libzstd` libraries are required**.
 
 ## GitHub Releases
 
-Prebuilt archives (`x86_64-linux` and `aarch64-macos`) are published on [GitHub Releases](https://github.com/robertguss/dana/releases).
+Prebuilt archives (`aarch64-macos` and `x86_64-linux`) are published on [GitHub Releases](https://github.com/robertguss/dana/releases).
 
 ## Build from Source (`cargo`)
 
-Dana is a **Zero-Crate Rust** project (`dependencies = {}` in `Cargo.toml`) linking only minimal C shims under `src/ffi/` (`zlib`, `zstd`, `sqlite3`, `openssl`):
+The Dana v2 workspace (`0.12.2-beta`, Rust edition `2024`) splits into a strictly zero-crate core (`crates/dana-core`) and a `cargo-vet`-gated runtime binary (`crates/dana-exec`). Every Rust source file compiles under `#![forbid(unsafe_code)]` with zero hand-rolled C FFI shims, zero custom `build.rs`, and pure-Rust TLS (`rustls`), pure-Rust gzip (`flate2` `rust_backend`), bundled SQLite (`rusqlite`), and Arrow-free `parquet` 60.2:
 
 ```sh
-# macOS (Apple Silicon / Intel)
-brew install pkg-config openssl@3 zstd
-cargo install --git https://github.com/robertguss/dana --tag v0.7.3
-
-# Ubuntu / Debian
-sudo apt-get install -y pkg-config libssl-dev libsqlite3-dev libzstd-dev zlib1g-dev
-cargo install --git https://github.com/robertguss/dana --tag v0.7.3
+git clone https://github.com/robertguss/dana.git
+cd dana
+cargo install --path crates/dana-exec --locked
+dana --version
 ```
 
-Verify your install:
+## Verify Your Install
 
 ```sh
 dana --version
 dana guide
 ```
+
+`dana guide` prints the embedded Dana v2 Language Reference matching your installed binary.

@@ -1,28 +1,68 @@
 ---
 title: Services, Actors & Live Ops
-description: Durable MCP services, isolated per-request heaps, offline failure replay, and typed live upgrades over --admin-socket.
+description: Two-role BEAM concurrency, pure-Mo HttpServer/Web/Mcp, durable SQLite actors, confined single-child hybrid live upgrades, hardened MultiAdminMux, and offline time-travel debugging in Mo v0.9.5.
 ---
 
-Mo draws a hard security boundary between **runtime self-healing** and **code deployment**:
+Mo separates **ephemeral concurrent work** from **durable state** and draws a hard boundary between runtime self-healing and code deployment.
 
-- **Per-process isolation:** Every HTTP `api` request runs in its own isolated VM heap and budget; a bug aborts only that request, rolls back uncommitted SQLite transactions, captures a failure artifact, and keeps the server alive.
-- **No unattended LLM deploys:** Untrusted production crash payloads never trigger autonomous live redeploys. Instead, humans or agents diagnose offline and review diffs before upgrading.
+## Two-Role BEAM Concurrency
 
-## Durable `service` & Admin Control Plane
+1. **`process` (`Processes` capability):** Lightweight green threads with isolated heaps (zero shared mutable state, zero tracing GC pauses), direct-style I/O with zero `async`/`await` coloring, dynamic spawning, links, monitors, OTP-style supervision, mandatory bounded mailboxes, explicit receive deadlines, per-process capability confinement, and hierarchical `--max-heap` memory accounting (`HeapBudget`). Standard helpers — `Task` (`all`, `both`, `race`, `map_bounded`), `PubSub`, and `JobPool` — are ordinary Mo stdlib modules built on `Processes`.
+2. **`durable actor Name ... end`:** Pure, SQLite-backed, `promise`-checked state machines (`(State, Time, Args) -> Reply | (State, Reply) | Result((State, Reply), E)`) with optional `every` timers, deterministic log/snapshot recovery, offline upgrade rehearsal, and typed live upgrades. Only `(State, Reply)` and `Result((State, Reply), E)` persist new state; all other shapes are read-only.
 
-Public HTTP endpoints expose only application routes. Operator inspection and live operations run exclusively over an opt-in local mode-`0600` Unix domain socket (`--admin-socket`):
+## Thin `HttpServer` Brick & Pure-Mo `Web` / `Mcp`
+
+HTTP and MCP servers are written in pure Mo on top of the capability-confined `HttpServer` transport brick (driven by a pure-Rust `mio` `epoll`/`kqueue` reactor with `0 Hz` idle CPU, HTTP/1.1, TLS via `rustls`, streaming bodies, WebSockets, and SSE) and stdlib `Web`, `PubSub`, `JobPool`, and `Mcp`:
+
+- `Web.Router(C)` provides typed route registration (`get`, `post`, `get_json`, `post_json`, `ws`, `sse`, `scope`), middleware (`wrap`, `cors`), confined static asset serving with `ETag`/`304`, exhaustive `case` error-to-status mapping, and OpenAPI 3.1.0 generation via `Json.schema[T]()`.
+- `Mcp.server` serves Streamable HTTP MCP (`"2025-06-18"`) with `Json.schema[T]()` tool schemas.
+- In `mo test`, `Web.handle(router, ctx, req)` and `Mcp.handle_json(srv, ctx, raw)` run directly in memory with zero sockets, while `HttpServer.fake()` tests full transport, TLS, SSE, and WebSocket framing deterministically.
+
+## `mo serve` & Hardened `--admin-socket` (`MultiAdminMux`)
+
+`mo serve` runs standalone `durable actor` programs or hybrid `durable actor` + `main` (`HttpServer`/`Web`/`Mcp`) applications:
 
 ```sh
-# Export a verified, mode-0600 state or failure artifact (.moex)
-mo fetch --admin-socket /run/my-svc.sock
+mo serve main.mo --data /var/lib/my-svc --port 8080 --admin-socket /run/my-svc.sock
+```
 
-# Replay a captured failure offline and verify a candidate fix
-mo replay failure.moex --fix main.mo
+- **Strict separation of public vs operator traffic:** Public HTTP (`--port`) serves only application routes. Operator inspection and live upgrades run exclusively on the opt-in mode-`0600` Unix domain socket (`--admin-socket`), staged in a private `0700` directory with zero process-global `umask` mutation.
+- **Hardened `MultiAdminMux` (`v0.9.5`):** Multi-actor admin routing (`?actor=NAME` or `X-Mo-Actor: NAME`) runs through strict HTTP/JSON parsing (`parse_json_strict`) with escaped JSON-RPC errors and exposes 9 read-only operator views (`mo-overview`, `mo-state`, `mo-mailbox`, `mo-timers`, `mo-memory`, `mo-supervisor`, `mo-log`, `mo-export`, `mo-failures`) plus 3 upgrade tools (`mo-upgrade-open`, `mo-upgrade-page`, `mo-upgrade-commit`).
+- **No unattended LLM deploys:** Runtime self-healing happens at process/supervision boundaries; code fixes are verified offline and reviewed by a human before pushing.
 
-# Run a pure Mo query against live service state or a .moex export
-mo query main.mo inspect_state
+## Confined Single-Child Hybrid Live Upgrades (`mo push`)
 
-# Rehearse an upgrade & state migration offline, then push atomically
-mo rehearse main.mo snapshot.moex
+Push a new revision live over `--admin-socket` (locally or via SSH Unix-socket forwarding):
+
+```sh
 mo push main.mo --admin-socket /run/my-svc.sock
+mo push main.mo --admin-socket /run/my-svc.sock --migrate Migrations.V2.migrate
+```
+
+In Mo `v0.9.5` (`9a258ea`), live hybrid upgrades run without in-process unconfined compilation:
+
+1. **Single-child confined compile:** A single confined `CompileJob` child (Linux Landlock + Seccomp; macOS Seatbelt where supported; fail-closed unless `--unconfined`) compiles the candidate bundle and emits sibling actor contexts (`candidate.bc.actors`), sharing one `SharedNativeCode` JIT instance across the HTTP scheduler and durable actors.
+2. **Confined test admission:** A second confined child runs every `examples`, `promise` (200 inputs), `durable actor` promise/recovery plan (1,000 sequences), and `test` before admission (`E1433` on failure, `E1432` on timeout).
+3. **Typed state migration & atomic two-version swap:** Keep migration functions in a separate module (for example `migrations/v2.mo` importing generated `UpgradeOld`) and load them on demand via `--migrate Module.fn` so plain `mo check`/`mo test` stays standalone-clean. `mo serve` migrates state under the live budget, promotes the new bytecode generation in the two-version `CodeServer` without dropping the bound HTTP listener, notifies `old` processes via `Process.CodeSwap` (draining up to `MO_LIMIT_UPGRADE_DRAIN_MS` or terminating with `--force-purge`), cleans SQLite sidecars on abort, and fails closed (exit `70`) if any peer durable actor commit diverges.
+
+## Offline Diagnostics, Time Travel & Rehearsal
+
+Export private mode-`0600` `.moex` artifacts, inspect stopped data folders, replay captured failures or `.motrace` flight recordings, rewind VM execution, and rehearse migrations offline:
+
+```sh
+mo fetch --admin-socket /run/my-svc.sock --export state --out state.moex
+mo fetch --admin-socket /run/my-svc.sock --export failure 1 --out failure.moex
+mo history /var/lib/my-svc
+mo query main.mo inspect_state --export state.moex
+mo replay main.mo --failure 1 --export failure.moex --fix fixed/main.mo
+mo rehearse --artifact state.moex --old-bundle old/main.mo --candidate new/main.mo --migrate Migrations.V2.migrate
+```
+
+For general `.mo` programs, record and rewind deterministic capability traces (`.motrace`) offline with automatic redaction of recognized secret headers and sensitive environment variables on `--to-test`:
+
+```sh
+mo run --record run.motrace main.mo
+mo rewind run.motrace
+mo replay run.motrace --fix revised.mo
+mo replay run.motrace --to-test -o regression_test.mo
 ```

@@ -1,36 +1,119 @@
 ---
-title: Quickstart CLI
-description: Explore the embedded guide, type-check schemas, run tests, inspect SQL pushdown with explain, preview writes with dry-run, and use the redacted REPL.
+title: Quickstart & MCP
+description: Author pipelines offline with dana check, dana test, and zero-live-data dana mcp, review with dana explain --show-constants, and run fail-closed with dana run.
 ---
 
-Once `dana` is installed, you have the entire compiler, vectorized VM, SQL pushdown planner, safe REPL, and embedded Language Reference in a single binary:
+Dana separates **authoring** (offline or via `dana mcp`), **human review** (`dana explain --show-constants` and `dana dry-run --allow-preview`), and **fail-closed host execution** (`dana run --allow-export`).
 
-```sh
-# Print the embedded Dana v0.7 Language Reference (or a specific section)
-dana guide
-dana guide Privacy
+## 1. A Complete Declarative File
 
-# Check types, schemas, privacy tags, and dana.policy ceilings offline
-dana check examples/expenses.dana examples/enrollment-report.dana
+Every Dana file is an acyclic graph of schemas, sources, pipelines, sinks, and inline synthetic tests. File sources split accepted rows (`.ok`) from schema-typed quarantine records (`.bad`):
 
-# Execute inline `examples` and `test` blocks on the vectorized VM
-dana test examples/
+```dana
+schema Expense {
+  category: Text from "Category"
+  amount: Decimal from "Amount" where .amount >= 0.00
+}
 
-# Run a pipeline over CSV, Parquet, Excel, SQLite, PostgreSQL, or local services
-dana run examples/expenses.dana -- data/october.csv
-dana run --db Seminary=sqlite:///path/to/seminary.db examples/enrollment-report.dana
-dana run --local-http MoShop=ready:/tmp/mo-ready.json sync.dana
+source receipts = file("expenses.csv") as Expense
 
-# Inspect optimized plans, parameterized SQL pushdown, and sensitivity provenance
-dana explain --dialect sqlite examples/enrollment-report.dana
+pipeline totals = receipts.ok
+  |> group_by(.category)
+  |> summarize(total: sum(.amount))
+  |> sort(asc(.category))
 
-# Preview redacted database/file/network writes strictly read-only
-dana dry-run --db Seminary=sqlite:///path/to/seminary.db examples/registrar-sync.dana
+sink report = stdout from totals
+sink rejected = stdout from receipts.bad |> select(.line, .column, .error_kind)
 
-# Launch the safe, read-only, privacy-redacted interactive REPL
-dana repl --db Seminary=sqlite:///path/to/seminary.db
+test "exact cents and one rejected receipt" {
+  fake_file(receipts, table {
+    | category | amount |
+    | --- | --- |
+    | "Travel" | 0.10 |
+    | "Travel" | 0.20 |
+    | "Travel" | -1.00 |
+  })
+  assert table(totals) == table {
+    | category | total |
+    | --- | --- |
+    | "Travel" | 0.30 |
+  }
+  assert table(receipts.bad) == table {
+    | line | column | error_kind |
+    | --- | --- | --- |
+    | 3 | "amount" | "constraint" |
+  }
+}
 ```
 
-## AI-Safe by Default
+## 2. Check, Test & Review Offline
 
-Every diagnostic, `bad_rows` quarantine record, `dana dry-run` diff, and `dana repl` preview checks sensitivity metadata automatically—redacting `[pii]` and `[ferpa]` values so neither humans nor AI agents leak student or customer records while debugging pipelines.
+Run static type, privacy, integrity, grain, and policy verification against host-owned `dana.policy` and `schema.lock`:
+
+```sh
+dana check examples/expenses.dana --policy examples/dana.policy --lock examples/schema.lock
+dana test examples/expenses.dana --policy examples/dana.policy --lock examples/schema.lock
+dana explain --show-constants examples/expenses.dana --policy examples/dana.policy --lock examples/schema.lock
+```
+
+Pass `--json` to `dana explain` for a structured `ExplainReport`. Default `dana explain` masks scalar expression literals; human reviewers pass `--show-constants` (CLI-only, rejected on `dana mcp`) to inspect concrete sanitized constants without exposing live rows or test fixtures.
+
+## 3. Zero-Live-Data AI Agent Authoring (`dana mcp`)
+
+Start the stdio MCP server pointing at an agent-writable workspace while keeping host-owned policy and lock files outside `--workspace`:
+
+```sh
+dana mcp \
+  --workspace /srv/dana/workspace \
+  --policy /etc/dana/public-meta/dana.policy \
+  --lock /etc/dana/public-meta/schema.lock
+```
+
+`dana mcp` exposes exactly **6 read-only, closed-world tools**:
+
+- `check` — static resolution, type, privacy, integrity, grain, and policy verification (`{ file, params? }`)
+- `explain` — literal-masked JSON plan, label provenance, grain, release coordinates, and SQL pushdown report (`{ file, params? }`)
+- `test` — isolated offline synthetic test runner (`{ file, params? }`)
+- `lock_catalog` — inspect authorized `schema.lock` entries without exposing unauthorized tables or tags (`{ kind?, database?, name? }`)
+- `column_lineage` — inspect column provenance and tags (`{ file, sink?, plan?, params? }`)
+- `guide` — return the embedded Dana v2 Language Reference (`{}`)
+
+`dana mcp` explicitly blocks `--root`, `--db`, `--secret-file`, `--allow-export`, `--allow-preview`, `--show-constants`, `--max-memory-mb`, `--ledger`, `--resume`, `--idempotency-key`, `--expected-policy-sha256`, `--expected-lock-sha256`, and `--input-manifest`, and refuses startup if `DANA_SECRET_*`, `DANA_DB_*`, `DANA_ROOT`, `DANA_LEDGER`, or `DANA_MAX_MEMORY_MB` are set in the environment.
+
+## 4. Human Preview & Fail-Closed Host Execution
+
+Before running a regulated pipeline, operators can preview writes read-only (zero writes; `"secret"` redacted as `[REDACTED:secret]` and untrusted text wrapped in `[UNTRUSTED_TEXT:sha256:...:len=N]` handles):
+
+```sh
+dana dry-run --allow-preview \
+  --policy /etc/dana/policy/dana.policy \
+  --lock /etc/dana/policy/schema.lock \
+  --root /var/lib/dana/data \
+  /srv/dana/workspace/job.dana
+```
+
+Regulated exports require explicit `--allow-export` and an owner-only pre-effect `dana.ledger` WAL (`0600` file inside a `0700` directory) alongside optional SHA-256 pinning and bounded RAM (`--max-memory-mb`, default `512 MiB`, zero unencrypted disk spill):
+
+```sh
+dana run --allow-export \
+  --policy /etc/dana/policy/dana.policy \
+  --lock /etc/dana/policy/schema.lock \
+  --root /var/lib/dana/data \
+  --ledger /var/lib/dana/ledger/dana.ledger \
+  --expected-policy-sha256 <policy-sha256> \
+  --expected-lock-sha256 <lock-sha256> \
+  --input-manifest /etc/dana/jobs/job.inputs.sha256 \
+  --max-memory-mb 512 \
+  /srv/dana/workspace/job.dana
+```
+
+If a multi-sink commit fails partway through (for example, a transient database outage after a file sink commits), inspect state and resume without double-charging `release_budget`:
+
+```sh
+dana ledger status --ledger /var/lib/dana/ledger/dana.ledger
+dana run --allow-export --ledger /var/lib/dana/ledger/dana.ledger --resume <32-hex-run-id> ...
+```
+
+## 5. OS-Level Host Isolation (`systemd`)
+
+The repository includes reference Linux `systemd` units (`deploy/systemd/dana-mcp.socket`, `dana-mcp@.service`, `dana-run@.service`) and `deploy/host-run.sh` separating an unprivileged `dana-agent` user (`PrivateNetwork=yes`, `InaccessiblePaths` on `/var/lib/dana` and `/etc/dana/secrets`) from the `dana-host` execution user.

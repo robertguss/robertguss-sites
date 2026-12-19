@@ -33,12 +33,12 @@ jobs:
       - name: Build all sites
         run: pnpm build
 
-      - name: Deploy all 7 Workers to Cloudflare
+      - name: Deploy all 8 Workers to Cloudflare
         if: ${{ env.CLOUDFLARE_API_TOKEN != '' }}
         env:
           CLOUDFLARE_ACCOUNT_ID: 3be56c3c31972ae39fd3478cdd4eb34f
         run: |
-          for app in hub keel dana mo trusted-ts recon codeknife; do
+          for app in hub rain keel dana mo trusted-ts recon codeknife; do
             pnpm --filter "@robertguss/$app" deploy
           done
 

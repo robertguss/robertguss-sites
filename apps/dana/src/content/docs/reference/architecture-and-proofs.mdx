@@ -1,26 +1,66 @@
 ---
-title: Architecture, Formal Proofs & AI Evals
-description: Zero-Crate Rust compiler pipeline, Lean 4 type soundness & non-interference proofs, 13-parser fuzzing, and blind 4-model AI learnability benchmarks.
+title: Architecture, Proofs & VOPR
+description: Safe zero-unsafe Rust workspace, Core IR 2.1, 104 audited Lean 4 theorems, dana-vopr fault simulation, 24/24 frontier MCP evals, and the honest pre-1.0 Guarantee Ledger.
 ---
 
-## Compiler & Runtime Pipeline
+Dana v2 (`0.12.2-beta`) is built around one principle from TigerStyle: **Safety → Correctness → Simplicity → Performance**. Every formal proof, simulation gate, and open pre-1.0 boundary is tracked explicitly in `docs/GUARANTEE-LEDGER.md`.
 
-1. **Front End (`syntax`, `check`)**: Parses `.dana` files without whitespace sensitivity, resolves local & SHA-256 hash-pinned `vendor/` modules, and checks structural `Table` types + sensitivity tag propagation.
-2. **Dana Core IR (`lower`, `core`)**: Desugars pipelines into a typed relational + capability IR with canonical text wire format shared with Lean 4.
-3. **Differential Verification (`formal/`, `src/oracle/`)**: Cross-checks the 2,048-row vectorized columnar VM and SQL pushdown backends against both a minimal row-by-row Rust oracle and Lean 4 formal semantics.
-4. **Zero-Crate Rust Policy**: `Cargo.toml` has zero external Rust crate dependencies; only three audited C foundations (`sqlite3`, system OpenSSL TLS, `zlib`/`zstd`) connect via minimal `src/ffi/` shims, with `#![forbid(unsafe_code)]` everywhere else.
+## 1. Two-Crate `#![forbid(unsafe_code)]` Architecture
 
-## Formal Verification & Fuzzing
+**100% of Rust source files across the entire workspace compile under `#![forbid(unsafe_code)]`**, with zero hand-rolled C FFI shims, zero custom `build.rs`, and zero vendored C amalgamations:
 
-- **0-conflict Bison IELR(1) grammar** (`make grammar`) verifying syntax unambiguity across the Language Reference and examples.
-- **Lean 4 formal core** (`make formal`) proving schema/type soundness and PII/FERPA non-interference over Dana Core IR.
-- **13-parser zero-crate fuzzer** + adversarial privacy hardening suite.
+1. **`crates/dana-core` (strictly zero external crates):** Owns the lexer, parser, resolver, type/privacy/integrity/grain checker, Core IR 2.1 canonical S-expression codec and SHA-256 digest, reference row oracle, unified observer (`dana_core::oracle::observer`), and MCP privacy firewall. Uses `BTreeMap`/`BTreeSet` exclusively (`HashMap`/`HashSet` forbidden) for deterministic serialization.
+2. **`crates/dana-exec` (`cargo-vet --locked` runtime adapters):** Consumes checked Core IR 2.1 and executes the streaming columnar VM (288-byte Kulisch `Float` superaccumulator, `O(right)` left-probe joins, fail-closed `VmMemoryBudget`), PostgreSQL parameterized SQL pushdown, pre-effect `dana.ledger` WAL, CLI, and `dana mcp` broker. Adapter dependencies are locked in `Cargo.lock` and gated by `cargo vet --locked` (`parquet` `60.2` without Arrow, `postgres` + `tokio-postgres-rustls` + `rustls`, `rusqlite` `bundled` + `hooks`, `flate2` `rust_backend`, `zstd`, `getrandom`, `zeroize`): **31 crates** covered by imported upstream audits and **137 crates** pinned as explicit baseline exemptions.
 
-## Blind 4-Model / 2-Family AI Learnability Evaluations
+## 2. Core IR 2.1 & Mechanical TigerStyle Discipline
 
-Dana is empirically benchmarked for how accurately fresh AI models write compliant pipelines **solely from `dana guide`** with zero prior repo history:
+All frontends, the Lean 4 specification, the Rust row oracle, the PostgreSQL pushdown planner, and the streaming columnar VM speak one canonical positional wire format (**Core IR 2.1**). Explicit compiler resource bounds cap input at `131,072` tokens, `65,536` AST nodes, `4,096` top-level declarations, `16,384` emitted plans, `MAX_PARSE_DEPTH = 32`, and `MAX_EXPR_DEPTH = 40`.
 
-| Evaluation | Models Tested (`2` Families) | Stage 2 Strict Pass | Attempt-1 Hidden E2E + Privacy | Privacy / Policy Leaks | Canonical Formatting |
-| --- | --- | ---: | ---: | ---: | ---: |
-| **v0.7 (`v0.7.2`)** | `claude-sonnet-5-5`, `claude-haiku-5-5`, `gemini-4-neon`, `gemini-4-argon` | **16 / 16 (100%)** | **15 / 16 (93.8%)** | **0 leaks** | **16 / 16 (100%)** |
-| **v0.3 (`v0.3.0`)** | Same 4-model / 2-family blind protocol | **24 / 24 (100%)** | 21 / 24 (87.5% functional) | **0 leaks** | **24 / 24 (100%)** |
+`tests/audit_sources.py` and workspace Clippy lints mechanically enforce:
+- `#![forbid(unsafe_code)]`, plus workspace denial of `unwrap_used`, `expect_used`, `panic`, `todo`, `unimplemented`, `dbg_macro`, and `allow_attributes`.
+- `<= 100` raw lines per Rust function (zero allowlist) and `<= 800` lines per source file across `.rs`, `.lean`, `.py`, `.c`, `.h`, and `.y` with zero code comments.
+- Split single-condition assertions, compile-time `const { assert!(...); }` invariants, paired producer/consumer assertions, and explicit loop/recursion bounds.
+- Zero-conflict GNU Bison IELR grammar (`make grammar` under GCC and Clang) and **6 standalone `cargo-fuzz` targets** (`fuzz_dana_parser`, `fuzz_wire_decoder`, `fuzz_parquet_reader`, `fuzz_postgres_codec`, `fuzz_host_meta`, `fuzz_mcp_jsonrpc`) with checked-in corpora replayed on stable Rust in CI.
+
+## 3. Formal Lean 4 Proofs (`104` Audited Theorems)
+
+`make formal` builds `297` Lake jobs and audits **104 theorems** with `0 sorry`, `0 admit`, and standard axioms only (`propext`, `Classical.choice`, `Quot.sound`):
+
+| Core Theorem Family | Proven Property in Core IR 2.1 |
+| --- | --- |
+| `schema_soundness`, `ternary_sound` | Typed evaluated bags, specified error codes, and conforming successful sink intents under successful checking. |
+| `confidentiality`, `released_observer_noninterference`, `bag_independent_of_non_ancestor_perms`, `coupled_released_observer_noninterference` | Low-equivalence non-interference for `observe` and `observeReleased` using per-sink `sinkResidualOutcome`, including uniform schedule coupling for post-release and independent-branch shuffles (such as `suppress_small_groups(drop) \|> shuffle() \|> public_file`). |
+| `integrity` | Integrity non-interference modulo authorized validators (`validate_token`, `validate_pattern`, and non-null `try_parse_*`) and bounded sink intents. |
+| `grain_soundness` | Evaluated key uniqueness, singleton bounds, stream-coherent lineage alignment, and `multiplicity <= 1` bounds on accepted repetition-sensitive reductions. |
+
+All `32` `formal/DanaCore/witnesses.sexpr` pairs are cross-checked in both Lean `danacore` and Rust `dana_core::oracle`, and `differential_lean/observer_parity.rs` verifies `observe` and `observe-released` bit-for-bit between Lean and Rust.
+
+## 4. Deterministic Simulation Testing (`dana-vopr`)
+
+Dana's single-seed VOPR simulator (`make vopr`) reproduces every scenario from `--seed <u64>` with zero external dependencies:
+
+- **`--suite diff` (with 1-minimal shrinker):** Checks formatter idempotency, IR digest invariance, Rust vs. Lean 4 kernel parity, and multi-engine parity across Oracle, streaming VM (`batch_size = 1` and `7`), CSV, SQLite, PostgreSQL SQL plan generation, and live PostgreSQL pushdown ON vs. OFF (`--pg-uri`).
+- **`--suite ni` (Metamorphic Non-Interference):** Perturbs `secret` columns with distinct-length sentinels, shuffles input rows under tight `max_memory_bytes` caps (checking OOM side-channel equivalence), and perturbs suppressed-group rows, asserting identical public sinks, identical previews, and zero sentinel bytes in outputs, quarantine, errors, or ledger.
+- **`--suite fault` (6-Way Fault Injection):** Injects `StageCreate`, `CommitRename`, `LedgerAppendWrite`, `LedgerAppendSync`, `LedgerPartialWrite`, and `MemoryReserve` faults, verifying zero leftover `.dana.tmp.*` files, strict `0600` modes, fail-closed torn-ledger rejection, `--resume` convergence across Parquet + CSV + SQLite + quarantine, and `--idempotency-key` replay safety.
+- **`sometimes!` Rare-Event Gates & Soak Evidence:** Multi-seed runs fail unless every critical rare branch hits `> 0`. A **4,000-seed fresh-VM soak with live PostgreSQL 16.16** completed with **`0` failures**.
+
+## 5. Frontier `dana mcp` Validation (`24 / 24` Pass)
+
+Live 3-vendor frontier evaluation (`eval/mcp_eval.py`) tested **8 multi-stage regulated ETL tasks (`P01–P08`)** — covering `${param}`/`*` wildcards, `validate_pattern`/`try_parse_int`/`sanitize_formulas`, nullable joins and grain-safe pre-aggregation, casts/bucketing/windows, complementary suppression + `shuffle` to Parquet, `summarize |> db_upsert`, multi-file `import`, and `pseudonymize` + `anti_join` + `db_upsert` + quarantine + `dana.ledger` — against real `dana mcp` workspaces in separated `0700` directories:
+
+| Vendor / Model | Tasks Passed | Verified MCP Calls / Task | Median Time |
+| --- | ---: | ---: | ---: |
+| **Claude (`claude-sonnet-5-5-medium` via `agy`)** | **8 / 8** | `3–4` | `~20.5s` |
+| **GPT / Codex (`codex exec`)** | **8 / 8** | `5` | `~31.1s` |
+| **Gemini (`gemini-4-neon-medium` via `agy`)** | **8 / 8** | `4–6` | `~46.2s` |
+| **Combined Live Total** | **24 / 24 (100%)** | — | Re-verified under hardened grader |
+
+## 6. Honest Pre-1.0 Boundaries (`GUARANTEE-LEDGER.md`)
+
+Dana is **`0.12.2-beta` (pre-1.0)**. Known verified limits and open gaps before `1.0`:
+
+- **Zero external human review sessions yet:** The plan-first human review scaffold (`eval/review_study.py`) passes synthetic self-tests, but **0 independent external human review sessions** have run yet. `1.0` remains gated on independent teams operating, upgrading, and recovering regulated pipelines without maintainer intervention.
+- **Proof & model boundaries:** Rust-to-Lean correspondence is differential only (not extracted). `ExtraColumns` is a Wire 2.1 syntactic stub in Lean. `released_observer_noninterference` and `coupled_released_observer_noninterference` are termination- and error-insensitive (`.ok`/`.ok`), and `coupled_released_observer_noninterference` excludes shuffles upstream of newly visible releases. Dead plans fail in Lean/Oracle while live execution evaluates sink-reachable plans only.
+- **Conservative grain & format limits:** Static ancestry (`table_origins` + `read_ancestors`) is conservative (for instance, `sum(.n + 0)` after a 1:1 self-join of a counted source is rejected rather than proving disjointness). Parquet reads decode all declared columns before projection and reject nested/repeated columns and `INT96` timestamps. PostgreSQL `JSONB` is deferred.
+- **Runtime & operational responsibilities:** Global VM memory caps fail closed rather than spilling unencrypted temp files. Multi-sink commits are sequential with deterministic `dana.ledger` WAL + `--resume` recovery (not distributed 2PC). Non-Linux `dana mcp` worker RSS supervision samples every `25 ms` (unlike Linux kernel `ulimit -v`). Cross-table differencing review, key-rotation discipline, and host OS isolation remain human operator responsibilities.
+- **Supply chain & fuzzing:** `137` transitive/adapter crates in `crates/dana-exec` remain pinned baseline `cargo-vet` exemptions, and continuous 24/7 OSS-Fuzz infrastructure is not yet wired (checked-in corpora replay in CI).

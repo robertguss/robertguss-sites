@@ -1,53 +1,93 @@
 ---
-title: Privacy & FERPA Model
-description: How Dana propagates [pii] and [ferpa] tags statically, prevents implicit leaks, and enforces audited declassification.
+title: Privacy, Integrity & Grain
+description: How Dana v2 enforces product labels (C, I), host-owned schema.lock floors, audited releases with complementary suppression, integrity discharge, and semantic grain.
 ---
 
-Dana follows one guiding rule: **zero friction on public data; serious, intentional friction on sensitive data.**
+Dana treats source data as hostile and assumes an authoring agent can replace the entire program, choose predicates adaptively, and inspect every response. Host operators own classifications, permissions, credentials, and release approvals in `schema.lock` and `dana.policy` outside agent control. Unknown sources fail closed; schema annotations can only strengthen host floors.
 
-If a `schema` declares no sensitivity tags, Dana imposes zero privacy syntax. The moment a column or schema carries a sensitivity tag (`[pii]`, `[ferpa]`, `[financial]`, `[health]`, `[secret]`, or custom `tag`s), Dana enforces strict static information flow and audited declassification.
+## 1. Product Labels `(C, I)` & Table Axes
 
-## 1. Schema Sensitivity Tags
+Every value and table tracks a two-part product label `(C, I)`:
 
-Attach tags to individual columns—or to an entire `schema` when the **presence of a row itself** is sensitive:
+- **Confidentiality `C` (`TagSet`)**: finite subset of built-in tags (`pii`, `ferpa`, `health`, `financial`, `secret`) plus user-declared `tag <name>` declarations.
+- **Integrity `I` (`Trust`)**: independent chain `trusted <= untrusted`. External free `Text` and `Bytes` default to `untrusted` unless affirmatively marked `trusted` in `schema.lock`.
+
+Every ordered table tracks four axes:
+
+- **`F[x]` (column labels)**: confidentiality and integrity of each field's values.
+- **`R` (membership)**: sensitivity and trust of row presence, cardinality, and emptiness.
+- **`O` (sequence / order)**: sensitivity and trust of row ordering and ties.
+- **Outcome / failure dependencies**: every check capable of aborting computation joins its dependencies into the enclosing outcome and conditional effects.
 
 ```dana
-schema Student
-  id: Int [pii]
-  email: Text [pii]
-  gpa: Decimal? [ferpa]
-  program: Text
-  enrolled_year: Int
-  active?: Bool
-end
-
 tag counseling
 
-## Every row indicates a counseling visit, so row presence itself is [counseling].
-schema CounselingVisit [counseling]
+schema Student {
   student_id: Int [pii]
-  visit_date: Date
-  duration_min: Int
-end
+  email: Text [pii, untrusted]
+  gpa: Decimal? [ferpa]
+  program: Text [ferpa, untrusted]
+  key(.student_id)
+}
 ```
 
-## 2. Direct & Implicit Flow Tracking
+Filtering on a sensitive column (`where(.gpa < 2.00)`) elevates `R` and `O` to `[ferpa]`. Even if `.gpa` is dropped via `select(.program)`, counting rows still carries `[ferpa]` until cleared through an audited release.
 
-Every `Table` tracks both:
-- **`col_tags`**: sensitivity of each column's values.
-- **`row_tags`**: sensitivity of **row presence, cardinality, grouping, and sort order**.
+## 2. Audited Release Verbs & Host Approvals
 
-Filtering on a sensitive column (`where(.gpa < 2.0)`) elevates `row_tags` to `[ferpa]`. Even if `.gpa` is later dropped via `select(.program)`, counting rows still carries `[ferpa]` until explicitly cleared—preventing filter-then-count side-channel leaks.
+Except constant erasure (`redact`), every confidentiality subtraction requires an exact host `allow release` directive in `dana.policy` bound to the canonical whole-program SHA-256 digest, target `sink <name> plan <idx>`, reason, and tag subset — plus an owner-only `dana.ledger` WAL and optional cross-run `release_budget` ceilings.
 
-## 3. Audited Declassifiers (No Free `declassify`)
+1. **`redact(.col)`** — replaces each value (including `none`) with `"[REDACTED]"`, clearing `F` to bottom because the output is constant.
+2. **`pseudonymize(.col, key: secret("k"), version: 1)`** — requires a host-managed key of at least 32 random bytes (`allow secret "k"`). Computes HMAC-SHA256 over the canonical wire tuple `(pseudonym version field typed-value)` and emits `<version>-<lowercase-hex>`. Linkability tags persist by default; approval reason `"pseudonymize"` can subtract only `pii`.
+3. **`bucket(i, width)`, `coarsen(date)`, `.round_to(n)`** — preserve labels on their own. When used directly as grouping keys under qualifying suppression, host `coarser [...]` approval can clear listed tags on those generalized keys.
+4. **`suppress_small_groups(min: k, distinct_by: .id)`** (`mode: drop` or `mode: mask`) and **`suppress_small_cells(min: k, distinct_by: .id, columns: [.n])`**:
+   - Resolves `distinct_by` against a host-certified, non-null `person_id` column on the **pre-summary** input.
+   - Enforces literal `min >= policy floor` (default `5`).
+   - Only blending aggregates (`count`, `count_distinct`, `count_if`, `sum`, `mean`, `variance`, `stddev`) are eligible for clearance. Single-record extrema (`min`, `max`, `median`, `percentile`) retain all tags even above threshold.
+   - **Deterministic complementary suppression**: whenever at least one group or cell fails threshold `k`, Dana deterministically hides (on `drop`) or masks (on `mask`/cell mode) additional smallest surviving groups or cells by contributor count (ties broken by canonical key bytes) until at least two groups/cells are hidden (`h >= 2`) and their combined hidden contributor count `S` satisfies `S >= k + h - 1`, closing `1+1=2`, `1+4=5`, and `1+1+1+1+1=5` single-table reconstruction holes.
+5. **`shuffle`** — fresh uniform permutation clearing historical `O` confidentiality only with `"shuffle"` approval (deterministic test permutations never authorize release).
+6. **`declassify(.col, reason: "ticket")`** — manual single-field tag subtraction; blocked entirely by `forbid manual_declassify` and never permitted to clear `secret` or credentials.
 
-There is no generic `declassify()` escape hatch that an agent or helper can call to silence compiler errors. Tags clear only through audited primitives or an explicit `Declassify` capability in `main`:
+```dana
+schema Visit {
+  person: Int [pii]
+  day: Date [health]
+}
 
-1. **`redact(.col)`** — replaces values with a constant public marker and clears `col_tags(.col)`.
-2. **`pseudonymize(.col, key: secret)`** — computes a keyed HMAC-SHA256 token (`ps_<hex>`) using an explicit `Secret` capability (never a hardcoded string literal), preserving joinability across tables.
-3. **`bucket(.col, cuts: [...], labels: [...])`** — maps numeric/date columns into compile-time-constant finite buckets so raw text can never escape.
-4. **`suppress_small_groups(min: k, distinct_by: .id)`** — drops (or masks with complementary suppression) groups with fewer than `k` distinct entities (`k >= 5` by default), clearing `row_tags`, `bucketed` keys, and blending aggregates (`count`, `count_distinct`, `sum`, `mean`, `stddev`, `variance`). Single-record extremes (`min`, `max`, `median`, `first`, `last`) remain tagged so an individual's value cannot slip through.
+source visits = file("visits.jsonl") as Visit
 
-## 4. Synthetic Offline Fixtures (`dana fake`)
+pipeline monthly = visits.ok
+  |> derive(month: coarsen(.day))
+  |> group_by(.month)
+  |> summarize(people: count_distinct(.person))
+  |> suppress_small_groups(min: 5, distinct_by: .person)
 
-Generate realistic, policy-compliant synthetic data from any `schema` so humans and AI agents can build and test pipelines without touching production records.
+sink internal = file("monthly.parquet", private: true, allows: [pii, health]) from monthly
+```
+
+## 3. Integrity Discharge & Formula Sanitization
+
+All interpreting arguments (file paths, SQL identifiers, CSV/TSV formulas) require `trusted` data and control:
+
+- **Static paths & bound SQL**: file paths are static (or validated single-segment compile-time `${param}` substitutions); database queries never concatenate SQL values.
+- **Explicit payload validators**: only non-null `validate_token(text)` (`[A-Za-z0-9_]{1,64}`), non-null `validate_pattern(text, "regex")` (bounded linear-time Thompson NFA, `<= 128` pattern bytes, `<= 256` states, no backreferences/lookaround), or non-null `try_parse_*` (`int`, `decimal`, `float`, `bool`, `date`, `timestamp`) discharge payload integrity to the operand's failure trust. Nullable `Text?` inputs preserve `untrusted` so untrusted absence is never laundered into `trusted`. Confidentiality tags are never cleared by validation.
+- **Spreadsheet formula sanitization (`sanitize_formulas: true`)**: on delimited CSV/TSV sinks, Dana inspects every `Text` cell for `=`, `+`, `-`, `@`, tab, CR, or LF hazards, prefixes a literal apostrophe to hazardous cells and to **every** `untrusted` `Text` cell even when apparently harmless, then quotes and escapes the field.
+
+## 4. Semantic Grain (`E0205`)
+
+Dana tracks guaranteed minimal unique key sets, singleton (`atMostOne`), and per-column measure provenance (`Current`, `FannedOut`, `NonAdditive`) across joins, unions, windows, pivots, and summaries:
+
+- Joining `students` to multiple `enrollments` fans out student-level columns (`FannedOut`). Summing student tuition after a fan-out join fails statically with **`E0205`**, naming the expanding step and suggesting pre-aggregation or deduplicating on the surviving certified student key.
+- Derived ratios, windows, and non-additive summary measures (`mean`, `stddev`, `variance`, `median`, `percentile`) are marked `NonAdditive`, rejecting averages of averages and double-counted re-sums across overlapping branches.
+- Runtime preflight deduplicates physical file, SQLite view/table rootpage, and PostgreSQL partition/view OIDs so a single source cannot be read twice under aliases to bypass ancestry checks.
+
+## 5. Unified Observer Contract
+
+One shared observer engine (`dana_core::oracle::observer`, differentially verified bit-for-bit against Lean's `Visibility.lean`) governs every visible surface:
+
+- Protected cells render as sorted, deduplicated `[REDACTED:tag1,tag2]` with no lengths, hashes, or samples.
+- Tables with hidden `membership` are withheld completely; tables with hidden `order` are canonically sorted before truncation.
+- Agent-visible `untrusted` `Text` or `Bytes` (after confidentiality filtering) are wrapped in `[UNTRUSTED_TEXT:sha256:<64-hex>:len=N]` handles.
+- **Two explicit tiers**: `dana mcp` stays strictly zero-live-data (literal-masked `explain`, no `dry_run`, no live paths/DBs/secrets). Human CLI operators opt into concrete program constants via `dana explain --show-constants` and read-only previews/upsert diffs via `dana dry-run --allow-preview`.
+
+> Human release review remains essential: Dana makes no claim of anonymity against auxiliary data, cross-table differencing, malicious hosts, or physical timing side channels.

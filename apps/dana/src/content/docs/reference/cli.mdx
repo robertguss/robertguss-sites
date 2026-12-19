@@ -1,20 +1,76 @@
 ---
-title: CLI Reference
-description: Complete subcommands shipped inside the single dana binary.
+title: CLI & MCP Reference
+description: Complete Dana v2 (0.12.2-beta) CLI subcommands, execution flags, dana mcp stdio tool contract, and dana.policy directives.
 ---
 
-The `dana` executable bundles the compiler, vectorized columnar VM, SQL pushdown planner, safe REPL, schema tools, and embedded Language Reference:
+The `dana` binary ships **11 subcommands** covering offline checking, synthetic testing, human plan review, fail-closed execution, ledger recovery, schema locking, and the zero-live-data stdio MCP broker.
 
-| Command | Role |
+`check`, `run`, `dry-run`, `explain`, and `test` accept repeatable `--param NAME=VALUE` bindings.
+
+## Subcommands
+
+| Command | Contract |
 | --- | --- |
-| `dana check [--json] FILE...` | Type-check schemas, sensitivity tags, capability signatures, and `dana.policy` ceilings offline. |
-| `dana run [--json] FILE [-- ARGS]` | Execute a `.dana` pipeline with explicit `--db`, `--local-http`, or filesystem capability grants. |
-| `dana kernel` | Start a reactive, privacy-redacted loopback HTTP/JSON kernel for notebooks and tooling. |
-| `dana test PATH` | Run inline `examples` and `test` blocks on the vectorized VM (and optionally `--oracle`). |
-| `dana format FILE...` | Canonical formatter (`--check` in CI). |
-| `dana explain --dialect sqlite\|postgres FILE` | Print logical plan, optimized plan, parameterized SQL pushdown split, and sensitivity provenance. |
-| `dana dry-run FILE` | Preview database, file, and network writes strictly read-only with automatic PII/FERPA redaction. |
-| `dana repl [--db NAME=DSN]` | Safe, read-only, privacy-redacted interactive REPL. |
-| `dana fake` | Generate deterministic synthetic fixtures from declared `schema` definitions. |
-| `dana infer-schema` / `dana schema-sync` | Infer `schema` declarations and update offline `schema.lock` snapshots. |
-| `dana guide [SECTION]` | Print the embedded Language Reference matching the installed binary (`Privacy`, etc.). |
+| `dana check FILE` | Resolve, type-, privacy-, integrity-, grain-, and policy-check offline against `--policy` and `--lock`. |
+| `dana run FILE` | Check then execute against live inputs (`--root`, `--db`, `--secret-file`). Regulated exports require `--allow-export` and `--ledger PATH` (or `DANA_LEDGER`). |
+| `dana dry-run FILE` | Check and preview with zero writes. Bare `dry-run` stays fail-closed on protected jobs; human CLI accepts `--allow-preview` for redacted previews and real read-only `db_upsert` insert/update/unchanged diffs. |
+| `dana explain FILE` | Show checked dependencies, labels, keys, release coordinates, and PostgreSQL pushdown decisions without live values. Default mode masks scalar literals; pass `--json` for structured `ExplainReport` and `--show-constants` (human CLI only) for sanitized concrete constants. |
+| `dana ledger status` | Inspect private `dana.ledger` state (`--ledger PATH`, `--json`): committed, failed, and in-progress runs, per-sink progress, and cross-run `release_budget` usage without exposing raw data. |
+| `dana test FILE` | Execute isolated inline `test "..."` blocks (`fake_file`, `fake_db`, `fake_secret`) with exact assertion spans and bounded synthetic diffs. |
+| `dana format FILE` | Print canonical deterministic source idempotently. |
+| `dana schema-sync` | Propose a `schema.lock` update from an approved catalog for independent human installation (monotonically preserving existing projected subsets and classification floors). |
+| `dana infer-schema` | Propose a `schema` declaration from authorized metadata without samples or lowering floors. |
+| `dana guide` | Print the embedded Dana v2 Language Reference matching the installed binary. |
+| `dana mcp` | Start the zero-live-data stdio MCP broker (`--workspace`, `--policy`, `--lock`). |
+
+## Host Execution & Durability Flags (`dana run`)
+
+| Flag / Environment Variable | Role |
+| --- | --- |
+| `--allow-export` | Mandatory explicit export gate for regulated sinks and approved releases. |
+| `--ledger PATH` / `DANA_LEDGER` | Owner-only pre-effect WAL (`0600` file, `0700` parent, `O_NOFOLLOW`, `nlink == 1`, exclusive `File::lock()`). Required on regulated `--allow-export` and `release_budget`-governed runs. |
+| `--max-memory-mb N` / `DANA_MAX_MEMORY_MB` | Global fail-closed VM, admission, and sink memory cap (default `512 MiB`, zero unencrypted disk spill; conflicting CLI and env values fail closed). |
+| `--resume RUN_ID` | Resume a partially committed multi-sink run without re-running committed sinks or double-charging `release_budget` (verifies zero input/policy/lock/program drift). |
+| `--idempotency-key KEY` | Deduplicate retries against `dana.ledger`. |
+| `--expected-policy-sha256 HEX` | Pin exact `dana.policy` digest before execution. |
+| `--expected-lock-sha256 HEX` | Pin exact `schema.lock` digest before execution. |
+| `--input-manifest PATH` | Pin source file SHA-256 hashes (with post-read TOCTOU re-hashing). |
+
+## Zero-Live-Data `dana mcp` Contract
+
+```sh
+dana mcp --workspace /srv/dana/workspace --policy /etc/dana/public-meta/dana.policy --lock /etc/dana/public-meta/schema.lock
+```
+
+`dana mcp` exposes **6 strictly read-only, closed-world tools** (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`, `additionalProperties: false`):
+
+| Tool | Parameters | Behavior |
+| --- | --- | --- |
+| `check` | `{ file, params? }` | Static check in a fresh isolated worker. |
+| `explain` | `{ file, params? }` | JSON `ExplainReport` with `"constants": "masked"` always enforced; failed diagnostics omit source excerpts. |
+| `test` | `{ file, params? }` | Isolated synthetic test run in a fresh worker. |
+| `lock_catalog` | `{ kind?, database?, name? }` | Served from startup metadata; hides unauthorized lock entries and tag names. |
+| `column_lineage` | `{ file, sink?, plan?, params? }` | Static column provenance and tag lineage in a fresh worker. |
+| `guide` | `{}` | Returns the embedded Dana v2 Language Reference. |
+
+**Hard isolation bounds on `dana mcp`:**
+
+- Rejects `--root`, `--db`, `--secret-file`, `--allow-export`, `--allow-preview`, `--show-constants`, `--max-memory-mb`, `--ledger`, `--resume`, `--idempotency-key`, `--expected-policy-sha256`, `--expected-lock-sha256`, and `--input-manifest`, and removes `dry_run`.
+- Refuses startup if `DANA_SECRET_*`, `DANA_DB_*`, `DANA_ROOT`, `DANA_LEDGER`, or `DANA_MAX_MEMORY_MB` are set in the environment.
+- Rejects symlinks, post-startup host-file inode rotation, and Unix hardlinks (`nlink > 1`) on workspace `.dana` files.
+- Runs compiler workers with a stripped environment, `16 MiB` combined startup metadata cap, `512 MiB` worker memory cap (`ulimit -v` on Linux; fail-closed `/bin/ps` RSS supervision on non-Linux), `5s` wall-clock timeout, `4 MiB` worker stdout cap, and `< 1 MiB` JSON-RPC line cap.
+
+## `dana.policy` Directives
+
+```text
+min_group_size <positive integer>
+forbid manual_declassify
+allow read|write|export <target> [<tags>]
+allow release "<plan digest>" sink <sink_name> plan <plan_idx> "<reason>" [coarser [<col>, ...]] [<tags>]
+allow release "<plan digest>" plan <plan_idx> "<reason>" [coarser [<col>, ...]] [<tags>]
+allow secret "<name>"
+release_budget <target> <positive integer>
+release_budget stdout <positive integer>
+```
+
+`<target>` is `file "<relative path>"` (supporting single-segment `*` wildcards; exact matches win and ambiguous wildcards fail closed) or `db <connection> "<table>"`. Intersecting host policy layers always take the most restrictive grant, maximum `min_group_size` (floor and default `5`), and minimum `release_budget`.

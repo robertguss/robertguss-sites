@@ -1,24 +1,80 @@
 ---
 title: Quickstart
-description: Check, run, test, format, and package Mo programs and Arvo web apps from the CLI.
+description: Check, format, test, run, and bundle Mo v0.9.5 programs from the single mo binary.
 ---
 
-Try the embedded guides, sample programs, and full-stack Arvo starter right after building or installing `mo`:
+After installing or building `mo`, inspect the embedded guides, library signatures, and sample programs in the `mo` repository:
 
 ```sh
 mo --version
-mo guide                     # embedded build guide
-mo guide --reference         # embedded Language Reference
+mo guide
+mo guide --reference
+mo doc List.map
 mo run examples/greet.mo Ada
 mo test examples/account.mo
-mo test examples/arvo-starter/main.mo
+mo test examples/job-queue.mo
 ```
 
-## Package Any Mo CLI as Verified Bytecode (`mo install`)
+## Write, Check, and Test a Small Program
 
-Compile a `.mo` program into verified `MOBC` v0.3 bytecode and place an executable launcher on `~/.local/bin`:
+Save the following as `greet.mo`:
+
+```mo
+module Greet
+
+fn greeting(name: Option(Text)) : Text
+  examples
+    greeting(Some("Ada")) == "Hello, Ada!"
+    greeting(None) == "Hello, world!"
+  end
+
+  "Hello, #{name or "world"}!"
+end
+
+fn main(args: Args, console: Console)
+  console.print(greeting(args.list.first))
+end
+
+test "only the first argument is used"
+  console = Console.fake()
+  main(Args.of(["Ada", "Grace"]), console)
+  assert console.printed == ["Hello, Ada!"]
+end
+```
+
+Run the standard edit-verify loop:
+
+```sh
+mo format greet.mo
+mo check greet.mo
+mo test greet.mo
+mo run greet.mo Ada
+```
+
+Add `--json` to `mo check` or `mo test` for machine-readable spans, quick-fixes, and Trust Receipts (`mo test --receipt greet.mo`), or `--reuse` to inspect Perceus borrow inference and in-place allocation reuse (`mo check --reuse greet.mo`).
+
+## Package a Standalone Executable (`mo build` & `mo install`)
+
+Package verified `MOBC` v0.5 bytecode with the Mo runtime into a single executable for the current OS and architecture (`mo build` bundles verified bytecode with SHA-256 payload verification rather than AOT native machine code; on Apple Silicon it applies an ad-hoc signature):
+
+```sh
+mo build greet.mo -o greet
+./greet Ada
+```
+
+Or install a `.mo` CLI onto `~/.local/bin` as pre-verified bytecode with a launcher script:
 
 ```sh
 mo install tools/moloc/main.mo
 moloc --help
+```
+
+## Scaffold Owned Source Kits (`mo kit`)
+
+Copy audited pure-Mo starter modules (such as `worker-pool` or `mcp-service`) directly into your repository as editable source files with zero external runtime dependencies:
+
+```sh
+mo kit list
+mo kit show mcp-service
+mo kit add mcp-service --dir src
 ```

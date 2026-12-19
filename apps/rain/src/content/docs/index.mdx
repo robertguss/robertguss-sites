@@ -1,0 +1,181 @@
+---
+title: Rain
+description: An experimental, pre-1.0 native systems programming language focused on compile-time memory safety, uncolored concurrency, explicit capabilities, and deterministic fault simulation.
+template: splash
+hero:
+  tagline: Native systems programming with compile-time memory safety, uncolored M:N concurrency, lexical capabilities, deterministic VOPR fault simulation, and zero per-repo build artifacts.
+  actions:
+    - text: Quickstart Guide
+      link: /getting-started/quickstart/
+      icon: right-arrow
+    - text: 6-Language Benchmarks
+      link: /benchmarks/
+      variant: secondary
+    - text: Built with Rain
+      link: /ecosystem/built-with-rain/
+      variant: secondary
+    - text: Sponsor Rain
+      link: https://robertguss.com/sponsors
+      variant: minimal
+      icon: external
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+<div class="rg-stat-row">
+  <div class="rg-stat">
+    <div class="rg-stat-value">v0.11.0</div>
+    <div class="rg-stat-label">Pre-1.0 alpha (zero-dep C17 Stage-0)</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">38</div>
+    <div class="rg-stat-label">Kernel-checked Lean 4.36.0 theorems</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">282 ms</div>
+    <div class="rg-stat-label">50k TCP echo RTTs (46.7 KB binary)</div>
+  </div>
+  <div class="rg-stat">
+    <div class="rg-stat-value">0 bytes</div>
+    <div class="rg-stat-label">Build artifacts written to your repo</div>
+  </div>
+</div>
+
+## Install in 60 Seconds
+
+Requires `clang`, `ar`, and `python3` (3.11+) on macOS (Apple Silicon or Intel) or Linux.
+
+<Tabs>
+  <TabItem label="Homebrew (macOS & Linux)">
+    ```bash
+    brew install robertguss/tap/rain
+    rain version
+    ```
+  </TabItem>
+  <TabItem label="Prebuilt Tarball">
+    ```bash
+    VER=v0.11.0
+    TARGET=x86_64-linux
+    curl -fsSLO "https://github.com/robertguss/rain/releases/download/${VER}/rain-${VER}-${TARGET}.tar.gz"
+    curl -fsSLO "https://github.com/robertguss/rain/releases/download/${VER}/SHA256SUMS.txt"
+    sha256sum --ignore-missing -c SHA256SUMS.txt
+    tar -xzf "rain-${VER}-${TARGET}.tar.gz" -C "$HOME/.local" --strip-components=1
+    export PATH="$HOME/.local/bin:$PATH"
+    rain version
+    ```
+  </TabItem>
+  <TabItem label="From Source">
+    ```bash
+    git clone https://github.com/robertguss/rain.git
+    cd rain
+    python3 -B tools/install_prefix.py --prefix "$HOME/.local"
+    export PATH="$HOME/.local/bin:$PATH"
+    rain version
+    ```
+  </TabItem>
+</Tabs>
+
+## What Rain Looks Like
+
+Two concurrent tasks acquire `(alice, bob)` and `(bob, alice)` in opposite orders. `when` sorts cown addresses into canonical lock order at runtime (paired with static nested-`when` checks), `scope` joins every spawned task before exit, and `with cown` tears down both stack-framed cowns deterministically before printing `85` and `65`:
+
+```rain
+module Demo
+
+struct Account {
+    balance: Int,
+}
+
+fn transfer(from: inout Account, to: inout Account, amount: Int) -> Result(Int, Int) {
+    if amount <= 0 or from.balance < amount {
+        return err(1)
+    }
+    from.balance = from.balance -% amount
+    to.balance = to.balance +% amount
+    return ok(amount)
+}
+
+fn main() -> Int {
+    let a0 = Account { balance: 100 }
+    let b0 = Account { balance: 50 }
+    with cown alice = a0 {
+        with cown bob = b0 {
+            scope {
+                spawn [alice, bob] {
+                    when (inout alice, inout bob) {
+                        _ = transfer(inout alice, inout bob, 25)
+                    }
+                }
+                spawn [alice, bob] {
+                    when (inout bob, inout alice) {
+                        _ = transfer(inout bob, inout alice, 10)
+                    }
+                }
+            }
+            when (read alice, read bob) {
+                print_int(alice.balance)
+                print_int(bob.balance)
+            }
+        }
+    }
+    return 0
+}
+```
+
+## The Six Architectural Pillars
+
+<div class="rg-grid">
+  <article class="rg-card">
+    <h3>1. MVS &amp; Lexical Regions</h3>
+    <p>Flat call-site modes (<code>read</code>, <code>inout</code>, <code>take</code>) with zero call-site lifetime annotations, signature-only <code>[r]</code> regions, pointer views (<code>Slice(r)</code>), and monotonic <code>Arena(T)</code> / generational <code>Pool(T)</code> handles.</p>
+  </article>
+  <article class="rg-card">
+    <h3>2. Strict Linear Resources</h3>
+    <p>Explicit ownership classes (<code>Free</code>, <code>Owned</code>, <code>Linear</code>) with exact-once consumption on every control-flow path via <code>with ... close</code>, <code>defer</code>, and <code>errdefer</code>, plus <code>must_use</code> <code>Result</code> values.</p>
+  </article>
+  <article class="rg-card">
+    <h3>3. Uncolored Safe Concurrency</h3>
+    <p>Scoped <code>with cown</code> + canonical lock-ordered <code>when</code>, structured <code>scope &#123; spawn ... &#125;</code> over M:N <code>epoll</code>/<code>kqueue</code> fibers without <code>async</code>/<code>await</code> coloring, and lexical effect rows.</p>
+  </article>
+  <article class="rg-card">
+    <h3>4. Capabilities &amp; Audited FFI</h3>
+    <p>Explicit OS capabilities swappable for deterministic mocks in tests and <code>rain sim</code>, plus SHA-256-pinned <code>rain.ffi.json</code> C-ABI manifests with constructor bans and automatic hardware FP-state save/restore.</p>
+  </article>
+  <article class="rg-card">
+    <h3>5. C17 Backend &amp; Global Cache</h3>
+    <p>Zero-dependency C17 compiler (<code>rainc</code>) and runtime archive (<code>runtime/</code>) compiling into one content-addressed LRU cache (<code>~/.cache/rain</code>) with <code>.raini</code> interface-hash cutoff, zero <code>target/</code> directories, and zero proc macros.</p>
+  </article>
+  <article class="rg-card">
+    <h3>6. Formal Models &amp; Trust Receipts</h3>
+    <p>38 kernel-checked Lean <code>v4.36.0</code> theorems, 2 TLA+ TLC scheduler models, a 0-conflict GNU Bison IELR(1) oracle, multi-module Wuffs/LUF proof certificates, and <code>rain audit --json</code> binary trust receipts.</p>
+  </article>
+</div>
+
+## Built with Rain
+
+Real systems software written from scratch in 100% pure Rain with zero external C dependencies and deterministic VOPR verification:
+
+<div class="rg-grid">
+  <article class="rg-card">
+    <span class="rg-pill">0.1.0-dev · Phase 0</span>
+    <h3>Mist</h3>
+    <p>AI-agent-first deterministic 3D game engine with procedural SDF/CSG modeling, Manifold Surface Nets, headless CPU rendering, and spatial Review Pins.</p>
+  </article>
+  <article class="rg-card">
+    <span class="rg-pill">716 KB · 1.36M SET/s</span>
+    <h3>drain</h3>
+    <p>Redis Core-compatible pipelined RESP2 server (8,203 LOC): 5 data types, <code>BLPOP</code>/<code>BRPOP</code>, <code>WATCH</code>/<code>MULTI</code>/<code>EXEC</code>, Pub/Sub, group-commit AOF, and 200/200 VOPR seeds.</p>
+  </article>
+  <article class="rg-card">
+    <span class="rg-pill">913 KB · PG v3 Wire</span>
+    <h3>raindb</h3>
+    <p>Crash-safe SQL database speaking PostgreSQL v3 Simple &amp; Extended Query (9,483 LOC): 4 KiB <code>wire(le)</code> B+tree, CRC-32 WAL, MVCC snapshots, secondary indexes, and 400/400 VOPR seeds.</p>
+  </article>
+  <article class="rg-card">
+    <span class="rg-pill">v0.1.1 · 739 KB</span>
+    <h3>rainkv</h3>
+    <p>Distributed Raft consensus KV &amp; coordination engine (8,302 LOC): Pre-Vote, Figure 8 safety, linearizable <code>ReadIndex</code>, TTL leases, SSE watch, and 1,000/1,000 VOPR seeds.</p>
+  </article>
+</div>
+
+Explore the full breakdowns, benchmarks, and repositories on the [Built with Rain](/ecosystem/built-with-rain/) page.

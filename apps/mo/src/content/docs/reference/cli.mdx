@@ -1,23 +1,63 @@
 ---
 title: CLI Reference
-description: All 16 subcommands in the single mo binary.
+description: All 25 subcommands, execution engines, and exit codes in the single mo v0.9.5 binary.
 ---
+
+Every command lives inside the single `mo` (`v0.9.5`) executable. Run `mo --help`, `mo <cmd> --help`, `mo guide`, or `mo guide operations` for full flags.
+
+## Core Development
 
 | Command | What It Does |
 | --- | --- |
-| `mo check FILE` | Whole-program type, ability, capability, and exhaustiveness check (`--json`, `--emit=core`, `--emit=bytecode`). |
-| `mo run FILE [ARGS...]` | Compile and run `.mo`, or execute verified `.bc` bytecode directly (`--root`, `--state-dir`). |
-| `mo test FILE` | Run `examples`, `promise`s (with non-vacuity checks and shrinking), `test`s, and automatic `service`/`actor` recovery (`--mutants`, `--only`, `--in`, `--list`, `--json`). |
-| `mo format FILE...` | Canonical 100-column formatter (`--stdin` for editor integration). |
-| `mo fix FILE...` | Apply unambiguous single-fix compiler suggestions automatically. |
-| `mo emit FILE -o OUT.bc` | Compile and emit portable, verified `MOBC` v0.3 bytecode. |
-| `mo install FILE` | Package a `.mo` CLI onto `~/.local/bin` as pre-verified `.bc` bytecode. |
-| `mo serve FILE` | Serve a declarative `api` (`--bind`, `--port`, `--workers`, `--watch`, `--data`) or durable MCP `service` (`--port`, `--data`, `--admin-socket`). |
-| `mo diff [OLD] NEW` | Report capability authority, wire API, saved-state schema, and behavioral contract deltas against Git `HEAD` or `OLD`. |
-| `mo fetch` | Fetch a verified, mode-`0600` state or failure export (`.moex`) over `--admin-socket`. |
-| `mo push FILE` | Push a typed live upgrade (with optional migration) to a running `service` over `--admin-socket`. |
-| `mo rehearse` | Rehearse a candidate upgrade and migration offline against an exported snapshot. |
-| `mo history DIR` | Inspect a stopped service data directory (snapshots, log tail, retained failures). |
-| `mo replay FILE` | Replay a captured failure offline with exact inputs/budgets and verify a candidate `--fix`. |
-| `mo query FILE FN` | Run a pure Mo query against live service state, an exported `.moex`, or a captured failure. |
-| `mo guide` | Print the embedded build guide, or the Language Reference with `--reference`. |
+| `mo check FILE` | Whole-program type, ability, capability, Perceus reuse (`--reuse`), upgrade (`--upgrade-from`, `--migrate`), and Spec Recipe (`--recipe`) checks (`--json`, `--emit=core\|bytecode\|symbols`). |
+| `mo run FILE [ARGS...]` | Run `.mo` or verified `.bc` (`--engine vm\|jit`, `--root`, `--state-dir`, `--watch`, `--schedulers N`, `--max-heap`, `--record FILE.motrace`, `--sandbox`). |
+| `mo test FILE` | Run `examples`, non-vacuous `promise`s, `test`s, adjacent `*_test.mo` suites (`--black-box`), and automatic `durable actor` recovery (`--only`, `--in`, `--list`, `--receipt`, `--coverage --lcov`, `--mutants --changed`, `--sim --chaos`, `--record DIR`, `--jobs N`, `--json`). |
+| `mo format FILE...` | Canonical 100-column formatter (`--check` for CI without rewriting, `--stdin` for editors). |
+| `mo fix FILE...` | Apply unambiguous single-fix compiler suggestions automatically (`--json`). |
+| `mo emit FILE -o OUT.bc` | Check and emit portable, verified `MOBC` v0.5 bytecode. |
+| `mo build FILE -o OUT` | Package verified bytecode with the Mo runtime into a standalone single-binary executable (`--engine vm\|jit`, `--root`, `--state-dir`, `--asset-dir`). |
+| `mo install FILE` | Compile to verified `.bc` under `~/.local/bin/.mo-libexec/` and write an executable launcher (`--name`, `--bin-dir`, `--root`, `--state-dir`). |
+
+## Services, Live Ops & Offline Diagnostics
+
+| Command | What It Does |
+| --- | --- |
+| `mo serve FILE` | Serve standalone `durable actor`s or hybrid `durable actor` + `main` (`HttpServer`/`Web`/`Mcp`) apps (`--data DIR`, `--port N`, `--bind HOST`, `--admin-socket PATH`, `--max-heap`, `--schedulers N`, `--upgrade`, `--migrate`, `--unconfined`). |
+| `mo fetch` | Fetch a verified mode-`0600` `.moex` state or failure export over `--admin-socket` (`--actor NAME`, `--export state\|failure ID`, `--out PATH`). |
+| `mo push FILE` | Push a confined single-child typed live upgrade over `--admin-socket` (`--actor NAME`, `--base DIGEST`, `--migrate Module.fn`, `--force-purge`, `--json`). |
+| `mo rehearse` | Rehearse a candidate upgrade and migration offline against an exported `.moex` snapshot (`--artifact`, `--old-bundle`, `--candidate`, `--actor`, `--migrate`, `--context`, `--json`). |
+| `mo history DIR` | Inspect a stopped durable-actor data directory (`--actor NAME`, `--recover`, `--json`) without running Mo code. |
+| `mo query FILE FN` | Run a pure Mo query function against live service state (`--admin-socket`), an exported `.moex`, or a captured failure (`--failure ID --data DIR`). |
+| `mo replay` | Replay a captured actor failure (`--failure ID --data DIR\|--export failure.moex`) or `.motrace` recording offline, verify a candidate `--fix`, or synthesize a redacted `--to-test` block. |
+| `mo rewind FILE.motrace` | Step deterministically through a `.motrace` recording (`--step`, `--back`, `--watch-var`, `--inspect`, `--fix`) or serve the 6-tool stdio Time-Travel MCP (`--mcp`). |
+
+## Verification, Packages, Kits & Tooling
+
+| Command | What It Does |
+| --- | --- |
+| `mo diff [OLD] NEW` | Check capability authority, wire/API schemas, durable state migrations (`--migrate`, `--data`), and spliced old-contract behavior; exits `3` on Trust Receipt alarms (`--json`). |
+| `mo statechart FILE` | Explore a compiled `durable actor`'s reachable state graph, emit Mermaid `stateDiagram-v2` (`--view Module.fn`), and export shortest `promise` violations with `--to-test PATH`. |
+| `mo bench FILE [FILE_B]` | Release-only anti-lying benchmark runner with alternating `A/B` trials (`--compare fn_a:fn_b`, `--trials`, `--warmup`, `--json`) and deterministic VM/alloc/RC-reuse counters. |
+| `mo deps` | Fetch and lock `mo.toml` git dependencies (`allow = []` default capability ceiling) into `.mo/deps/` and `mo.lock` (`--update`). |
+| `mo kit` | List (`list`), inspect (`show NAME`), or copy (`add NAME... [--dir DIR]`) embedded pure-Mo starter kits directly into your repository. |
+| `mo mcp` | Run the stdio JSON-RPC MCP server for AI agents (`mo_check`, `mo_diagnostics`, `mo_test`, `mo_diff`, `mo_replay`, `mo_fix`, `mo_symbols`, `mo_doc`, and typed position tools). |
+| `mo lsp` | Run the stdio Language Server Protocol server for editors (hover, completion, signature help, definition, references, rename, formatting, quick fixes). |
+| `mo doc [SYMBOL]` | Look up embedded standard library signatures and parameter names (`mo doc List.map`, `mo doc Cli`, `mo doc --list`). |
+| `mo guide [TOPIC]` | Print the embedded quickstart (`mo guide`), operations manual (`mo guide operations`), or full Language Reference (`mo guide --reference`). |
+
+## Execution Engines (`--engine vm|jit`)
+
+`mo run`, `mo serve`, `mo build`, and `mo bench` accept `--engine vm|jit`. JIT-enabled builds on `x86_64` and `aarch64` default to `jit` (lazy per-function Cranelift compilation with loop-backedge OSR and shared `SharedNativeCode`); other targets default to `vm`. Recording (`--record`), replay, rewind, statecharts, VOPR simulation, and coverage always run on the canonical bytecode VM.
+
+## Exit Codes
+
+| Status | Meaning |
+| --- | --- |
+| `0` | Success (or clean `SIGTERM`/`SIGINT` shutdown on `mo serve`). |
+| `1` | Program check/test/runtime failure, refusal, or startup error (`E1409`). |
+| `2` | Invalid CLI usage or arguments. |
+| `3` | `mo diff` Trust Receipt alarm (`spec_deleted`, `spec_relaxed`, `wire_schema_breaking`, `capability_widened`, `public_api_breaking`, `migration_unverified`). |
+| `69` | `mo serve` supervision stopped the service (5 failures/min restart; 3 restarts/10 min stop). |
+| `70` | Defect (`stop`, overflow, limit hit) in `mo run`/`mo query`, or fail-closed service/multi-actor upgrade stop. |
+| `75` | `mo serve` store lock held by another process (safe to retry). |
+| `124` | `mo run --sandbox` timeout. |

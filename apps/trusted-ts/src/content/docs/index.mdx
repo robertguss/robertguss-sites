@@ -1,9 +1,9 @@
 ---
 title: Trusted TS
-description: A TypeScript engine for running code nobody has read — preemptible Z3-verified actors paired with zero-trust Linux Landlock/seccomp capability boxes.
+description: Preemptible, formally verifiable TypeScript actors (tts) paired with Linux Landlock/seccomp and macOS Seatbelt capability boxes and a durable host (tts-box).
 template: splash
 hero:
-  tagline: A TypeScript engine for running code nobody has read — preemptible, formally verified TypeScript actors (tts) paired with Linux Landlock/seccomp/cgroup v2 capability boxes and a durable HTTPS/mTLS/MCP host (tts-box).
+  tagline: Run untrusted or AI-authored TypeScript as lightweight, preemptible, formally verifiable actors (tts) paired with zero-trust Linux Landlock/seccomp and macOS Seatbelt capability boxes and a durable HTTPS/mTLS/MCP host (tts-box).
   actions:
     - text: Quickstart
       link: /getting-started/quickstart/
@@ -20,51 +20,61 @@ hero:
 import { Aside } from '@astrojs/starlight/components';
 import BenchmarkBar from '@robertguss/shared/components/BenchmarkBar.astro';
 
-<Aside type="note" title="Pre-1.0 Release (v0.25.0) — Engine Contract v20 / Box Contract v24">
-  `robertguss/trusted-ts` is open source on GitHub (`48/48` external conformance, `91.83%` line coverage, Verus `143`, Lean 4 `0 sorryAx`, Kani `18/18`). Engine and Box contracts evolve cleanly under versioned pre-1.0 numbers.
+<Aside type="note" title="Pre-1.0 Release (v0.27.0) — Engine Contract v25 / Box Contract v32">
+  `robertguss/trusted-ts` is in active pre-1.0 (`0.x`) development while undergoing real-world framework and ecosystem validation. Engine Contract v25 and Box Contract v32 are not yet frozen for `v1.0`. Verified by **Verus `149`** (`0` errors), **Lean 4 `0 sorryAx`** (`7` meta-theorems), **Kani `20/20`**, **`@tsmodel 7/7`** (`471,988` states), `>= 90%` line coverage, and the Gate B `10×` rigor + 2-hour `c=64` soak campaign.
 </Aside>
 
 <div class="rg-stat-row">
   <div class="rg-stat">
+    <div class="rg-stat-value">&lt; 5 ms · 0.048 ms</div>
+    <div class="rg-stat-label">In-process native checker (single file) · warm `@trusted-ts/vm` `evalTs` p50</div>
+  </div>
+  <div class="rg-stat">
     <div class="rg-stat-value">4.78 KiB</div>
-    <div class="rg-stat-label">Marginal VmRSS per live actor (8.44 KiB total at 1,000 actors)</div>
+    <div class="rg-stat-label">Marginal VmRSS per live actor (8.44 KiB total at 1,000; 5.33 KiB at 10,000)</div>
   </div>
   <div class="rg-stat">
-    <div class="rg-stat-value">0.049 ms</div>
-    <div class="rg-stat-label">Median turn latency beside hostile spin &amp; alloc loops</div>
+    <div class="rg-stat-value">149 · 20/20 · 7/7</div>
+    <div class="rg-stat-label">Verus verified · Kani harnesses · @tsmodel specs · Lean 4 (0 sorryAx)</div>
   </div>
   <div class="rg-stat">
-    <div class="rg-stat-value">143 · 18/18</div>
-    <div class="rg-stat-label">Verus verified · Kani harnesses · Lean 4 (0 sorryAx)</div>
-  </div>
-  <div class="rg-stat">
-    <div class="rg-stat-value">91.83%</div>
-    <div class="rg-stat-label">Workspace line coverage · 48/48 conformance</div>
+    <div class="rg-stat-value">1.50M reqs · 0 errs</div>
+    <div class="rg-stat-label">Gate B solo 2-hour `c=64` chaos soak (107 chaos events, 16 SIGKILLs, 0 FD leaks)</div>
   </div>
 </div>
 
+## Quick Install (`v0.27.0`)
+
+The release installer downloads prebuilt binaries for `linux-x86_64`, `linux-aarch64`, and `darwin-arm64`, verifies SHA-256 digests against `SHA256SUMS` before extracting, and installs `tts`, `tts-box`, and verified **Z3 `4.16.0`** (with `LICENSE-Z3.txt`). With the in-process native typechecker, strict actors check, test, simulate, and prove without Node.js or external `tsc`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/robertguss/trusted-ts/main/scripts/install.sh | sh
+tts-box doctor
+tts-box init /tmp/my-service --template=webhook
+```
+
 ## Why Trusted TS
 
-Modern TypeScript applications increasingly combine AI-authored logic with deep npm dependency trees exposed to supply-chain attacks. Conventional JavaScript runtimes grant every dependency ambient access to memory, CPU, disk, environment variables, and sockets.
+A runaway, buggy, or compromised actor or npm dependency cannot starve its neighbours, read ungranted files or secrets, violate declared state invariants, leak `__label`-tainted data across capability boundaries, or escape its declared bounds.
 
-`trusted-ts` splits execution across a strict capability boundary in a 4-crate Rust workspace (`tts-kernel` → `tts-engine` → `tts-prove` → `tts`):
+`trusted-ts` splits execution across a strict capability boundary in a **9-crate Rust workspace** (5 core crates `tts-kernel`, `tts-wal`, `tts-engine`, `tts-prove`, and `tts`, plus 4 non-core library crates `tts-dx`, `tts-studio`, `tts-vm`, and `tts-lsp`) shipping **2 core binaries (`tts` and `tts-box`)** plus the companion **`@trusted-ts/vm`** Node.js N-API SDK:
 
 <div class="rg-grid">
   <article class="rg-card">
-    <h3>1. <code>tts</code> — Strict Engine &amp; Z3 Verifier</h3>
-    <p>Compiles a deterministic, prototype-free TypeScript subset to a <code>41</code>-opcode bytecode VM with zero runtime I/O, buddy-allocated memory regions, instruction-fuel preemption, transactional <code>invariant(state)</code> rollback, typed <code>Caps.kv</code>/<code>Caps.crypto</code> with label-crossing checks, and incremental Z3 proofs with SARIF 2.1.0 &amp; SHA-256 certificates.</p>
+    <h3>1. <code>tts</code> — Strict Engine, Embeddable Eval, LSP &amp; Z3 Verifier</h3>
+    <p>Compiles a deterministic, prototype-free TypeScript subset to a <code>41</code>-opcode bytecode VM with zero runtime I/O, buddy-allocated memory regions, instruction-fuel preemption, transactional <code>invariant(state)</code> rollback, schema <code>migrate</code>, typed <code>Caps.kv</code>/<code>Caps.crypto</code>, metered <code>tts eval</code> &amp; <code>@trusted-ts/vm</code>, zero-dependency <code>tts lsp</code>, and push-button Z3 <code>tts prove</code> with SARIF 2.1.0, <code>--emit-test</code>, Houdini <code>@invariant</code> hints, and SHA-256 certificates.</p>
     <a href="/architecture/tts-engine/">Explore tts architecture →</a>
   </article>
   <article class="rg-card">
-    <h3>2. <code>tts-box</code> — Durable Host &amp; Capability Boxes</h3>
-    <p>Cross-platform (Linux + macOS) strict actor host serving TLS 1.2/1.3 &amp; mTLS HTTP/1.1, WHATWG HTTP SSE streaming (<code>sse</code> &amp; <code>streamBox</code>), Streamable HTTP MCP <code>2025-03-26</code>, SQLite WAL durability + <code>wal_kv</code> + dual-secret <code>crypto[]</code>, checked watch-reload <code>tts-box dev</code>, framework templates (<code>{"--template=hono|express"}</code>), and Prometheus <code>/metrics</code>—plus Linux Landlock v6, <code>seccomp-BPF</code>, and cgroup v2 boxes for unmodified npm packages.</p>
+    <h3>2. <code>tts-box</code> — Cross-Platform Host, Code Mode &amp; Sandboxed Boxes</h3>
+    <p>Embeds <code>tts-engine</code> in-process and serves TLS 1.2/1.3 &amp; mTLS HTTP/1.1, WHATWG SSE (<code>sse</code> &amp; <code>streamBox</code>), Streamable HTTP &amp; stdio MCP <code>2025-03-26</code>, Verified Code Mode (<code>codemode</code> &amp; MCP <code>execute_code</code>), Ed25519 boot attestation (<code>attest</code> / <code>--require-attest</code>), hash-chained SQLite WAL with timer-safe online compaction, <code>wal_kv</code>, edge <code>crypto[]</code>, checked watch-reload <code>dev</code>, zero-glue <code>bridge.json</code> / <code>tts-box cage</code>, and 28-family <code>/metrics</code>—with Linux Landlock/seccomp/cgroup and macOS <code>macos-seatbelt</code> npm boxes.</p>
     <a href="/architecture/tts-box/">Explore tts-box host →</a>
   </article>
 </div>
 
 ## Example: Verified Stateful Actor (`corpus/verified_escrow.ts`)
 
-`tts prove` verifies `init_invariant`, `handle_no_panic`, `inductive_invariant`, Floyd-Hoare `/** @invariant ... */` loops, and `__label` taint non-interference before a single request runs ([inspect the live CLI & NDJSON walkthrough →](/demos/escrow-walkthrough/)):
+`tts prove` verifies `init_invariant`, `handle_no_panic`, `inductive_invariant`, Floyd-Hoare `/** @invariant ... */` loops, schema `migrate`, and explicit-flow `__label` taint non-interference before a single request runs ([inspect the CLI & NDJSON walkthrough →](/demos/escrow-walkthrough/)):
 
 ```ts
 type SecretBrand = { readonly __label?: "secret" };
@@ -80,9 +90,18 @@ type State = {
 
 export function invariant(state: State): boolean {
   return (
+    Number.isInteger(state.available) &&
+    Number.isInteger(state.locked) &&
+    Number.isInteger(state.settled) &&
+    Number.isInteger(state.totalDeposited) &&
+    Number.isInteger(state.txCount) &&
     state.available >= 0 &&
+    state.available <= 1000000000 &&
     state.locked >= 0 &&
+    state.locked <= 1000000000 &&
     state.settled >= 0 &&
+    state.settled <= 1000000000 &&
+    state.totalDeposited >= 0 &&
     state.txCount >= 0 &&
     state.totalDeposited <= 1000000000 &&
     state.txCount <= 1000000000 &&
@@ -100,6 +119,6 @@ Because `tts` compiles every `RegExp` literal to a bounded `<= 256`-state Thomps
   subtitle="End-to-end execution latency (ms)"
   entries={[
     { label: 'tts run (Thompson NFA / PikeVM)', value: 0.157, display: '0.157 ms', highlight: true, note: 'O(N) · 75,945x faster' },
-    { label: 'Node V8 (backtracking engine)', value: 11911.43, display: '11,911.430 ms', note: 'Exceeds > 13 hours at N = 40' },
+    { label: 'Node V8 (backtracking engine)', value: 11911.43, display: '11,911.430 ms', note: 'Hangs exponentially at N = 40+' },
   ]}
 />

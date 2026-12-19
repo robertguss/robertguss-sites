@@ -8,14 +8,13 @@ export default defineConfig({
     shikiConfig: {
       langAlias: {
         mo: 'ruby',
-        dana: 'ruby',
       },
     },
   },
   integrations: [
     starlight({
       title: 'Mo',
-      description: 'An open-source programming language and single-binary runtime for living software, implemented in 100% pure safe Rust.',
+      description: 'An open-source programming language and single-binary runtime (v0.9.5) for living software — explicit capabilities, Perceus reuse, isolated processes, and durable SQLite actors.',
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/robertguss/mo' },
         { icon: 'x.com', label: 'X', href: 'https://x.com/_robguss' },
@@ -28,7 +27,7 @@ export default defineConfig({
           tag: 'meta',
           attrs: {
             property: 'og:image:alt',
-            content: 'Mo Ecosystem — A language and pure safe Rust runtime for calm living software',
+            content: 'Mo (v0.9.5) — An open-source programming language and single-binary runtime for living software',
           },
         },
         { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
@@ -38,7 +37,7 @@ export default defineConfig({
           tag: 'meta',
           attrs: {
             name: 'twitter:image:alt',
-            content: 'Mo Ecosystem — A language and pure safe Rust runtime for calm living software',
+            content: 'Mo (v0.9.5) — An open-source programming language and single-binary runtime for living software',
           },
         },
         ...getStarlightAnalyticsHead('PUBLIC_CF_BEACON_MO'),
@@ -63,15 +62,6 @@ export default defineConfig({
             { label: 'Executable Specs & Diffs', slug: 'guides/executable-specs' },
             { label: 'Services, Actors & Live Ops', slug: 'guides/services-and-live-ops' },
             { label: 'CLI Reference', slug: 'reference/cli' },
-          ],
-        },
-        {
-          label: 'Mo Ecosystem',
-          items: [
-            { label: 'Ecosystem Overview', slug: 'ecosystem/overview' },
-            { label: 'Arvo Web Framework', slug: 'ecosystem/arvo' },
-            { label: 'MoDB Embedded Database', slug: 'ecosystem/modb' },
-            { label: 'Motet, Mosh, Vellum & Mobrowse', slug: 'ecosystem/apps-and-agents' },
           ],
         },
         {

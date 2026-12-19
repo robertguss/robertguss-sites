@@ -1,19 +1,19 @@
 export async function GET() {
   const lines = [
-    '# Trusted TS (v0.25.0 — Engine Contract v20 / Box Contract v24)',
+    '# Trusted TS (v0.27.0, Pre-1.0 — Engine Contract v25 / Box Contract v32)',
     '',
-    '> A TypeScript engine for running code nobody has read: preemptible Z3-verified actors (`tts`) paired with Linux Landlock/seccomp/cgroup v2 capability boxes and a durable HTTPS/mTLS/MCP host (`tts-box`).',
+    '> Preemptible, formally verifiable TypeScript actors (`tts`, plus `@trusted-ts/vm` N-API SDK and `tts lsp`) paired with Linux Landlock/seccomp and macOS Seatbelt capability boxes, Verified Code Mode, zero-glue `bridge.json` / `tts-box cage`, Ed25519 boot attestation, and a durable HTTPS/mTLS/SSE/MCP host (`tts-box`). Release installer ships `tts`, `tts-box`, and SHA-256-verified Z3 4.16.0.',
     '',
     '## Documentation',
     '- [Overview](https://trusted-ts.robertguss.com/)',
     '- [Quickstart](https://trusted-ts.robertguss.com/getting-started/quickstart/)',
-    '- [Platform Support](https://trusted-ts.robertguss.com/getting-started/platform-support/)',
-    '- [tts Engine Architecture](https://trusted-ts.robertguss.com/architecture/tts-engine/)',
-    '- [tts-box Durable Host & Sandboxes](https://trusted-ts.robertguss.com/architecture/tts-box/)',
-    '- [Formal Verification (Verus, Lean 4, Kani, Z3)](https://trusted-ts.robertguss.com/architecture/formal-verification/)',
+    '- [Platform Support & Requirements](https://trusted-ts.robertguss.com/getting-started/platform-support/)',
+    '- [tts Engine & VM (Contract v25)](https://trusted-ts.robertguss.com/architecture/tts-engine/)',
+    '- [tts-box Host & Sandboxes (Contract v32)](https://trusted-ts.robertguss.com/architecture/tts-box/)',
+    '- [Formal Verification & Security Model](https://trusted-ts.robertguss.com/architecture/formal-verification/)',
     '- [Benchmarks & Verification Scorecard](https://trusted-ts.robertguss.com/benchmarks/)',
     '- [Verified Escrow CLI Walkthrough](https://trusted-ts.robertguss.com/demos/escrow-walkthrough/)',
-    '- [Reference Services](https://trusted-ts.robertguss.com/guides/reference-services/)',
+    '- [Production Reference Services](https://trusted-ts.robertguss.com/guides/reference-services/)',
     '- [Sponsor Robert Guss](https://robertguss.com/sponsors)',
   ];
 

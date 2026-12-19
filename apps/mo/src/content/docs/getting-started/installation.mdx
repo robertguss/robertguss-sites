@@ -1,31 +1,19 @@
 ---
 title: Installation
-description: Install Mo and its companion ecosystem binaries (arvo, modb, mobrowse, mosh) on macOS and Linux.
+description: Install the Mo v0.9.5 single-binary compiler and runtime on Apple Silicon macOS and Linux.
 ---
+
+Mo (`v0.9.5`) ships as a single self-contained binary with its standard library (`lib/`), starter kits (`kits/`), embedded build guide (`mo guide`), and Language Reference (`mo guide --reference`) built in. The Rust toolchain targets **Apple Silicon macOS (`aarch64`)** and **Linux (`x86_64`)**.
 
 ## Homebrew (Recommended on macOS & Linux)
 
 Install via `robertguss/homebrew-tap`:
 
 ```sh
-brew tap robertguss/tap
-
-brew install mo
-brew install modb               # depends on mo
-brew install mobrowse           # depends on mo
-brew install arvo               # depends on mo, modb, and mobrowse
-brew install mosh               # depends on mo, modb, and arvo
+brew install robertguss/tap/mo
 ```
 
-Prebuilt release binaries install automatically on Apple Silicon macOS and `x86_64` Linux; Intel macOS, ARM Linux, and `--HEAD` builds compile cleanly from source.
-
-## Linux Without Homebrew
-
-On minimal Linux VMs (such as `exe.dev`), install `mo`, `modb`, `modb-mcp`, `mobrowse`, `mobrowse-viewer`, and `arvo` into `~/.local/bin` and `~/.local/share`:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/robertguss/arvo/main/scripts/install.sh | sh
-```
+Prebuilt release binaries install automatically on Apple Silicon macOS and `x86_64` Linux.
 
 ## `mise`
 
@@ -33,7 +21,7 @@ curl -fsSL https://raw.githubusercontent.com/robertguss/arvo/main/scripts/instal
 mise use -g github:robertguss/mo@latest
 ```
 
-## Build from Source (`cargo`, Edition 2024)
+## Build from Source (`cargo`, Rust Edition 2024)
 
 ```sh
 git clone https://github.com/robertguss/mo
@@ -42,6 +30,22 @@ cargo build --release --bin mo
 cargo install --path crates/mo-cli
 ```
 
-## Editor Support
+Verify the binary and inspect the embedded documentation:
 
-Syntax highlighting, queries, and format-on-save extensions for **Zed** (Tree-sitter) and **Cursor / VS Code** (TextMate) live in `editors/` in the `mo` repository.
+```sh
+mo --version
+mo --help
+mo guide
+```
+
+## Editor Support (`mo lsp` & `mo format --stdin`)
+
+Ensure `mo` is on your `$PATH` (via Homebrew or `cargo install --path crates/mo-cli`):
+
+- **Cursor / VS Code:** Run `sh editors/vscode/install.sh` from the `mo` repository and reload. Enable format-on-save by setting `"editor.defaultFormatter": "mo-lang.mo-language"` under `"[mo]"`.
+- **Zed:** Open **Install Dev Extension** and select `editors/zed`; configure the external formatter as `mo format --stdin`.
+- **Neovim and other LSP clients:** Start `mo lsp` over stdio for `.mo` files (supports hover, completion, signature help, go-to-definition, references, rename, formatting, and quick fixes even on incomplete buffers).
+
+## Agent Integration (`mo mcp`)
+
+Start `mo mcp` over stdio to give coding agents direct tool access to `mo_check`, `mo_diagnostics`, `mo_test`, `mo_diff`, `mo_replay`, `mo_fix`, `mo_symbols`, `mo_doc`, and typed position lookups (`mo_type_at`, `mo_hover`, `mo_definition`, `mo_references`, `mo_rename`).

@@ -15,7 +15,7 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Trusted TS',
-      description: 'A TypeScript engine for running code nobody has read: preemptible Z3-verified actors paired with zero-trust Landlock/seccomp capability boxes.',
+      description: 'A TypeScript engine for running untrusted or AI-authored code: preemptible Z3-verified actors paired with Linux Landlock/seccomp and macOS Seatbelt capability boxes.',
       social: [
         { icon: 'github', label: 'GitHub', href: 'https://github.com/robertguss/trusted-ts' },
         { icon: 'x.com', label: 'X', href: 'https://x.com/_robguss' },
@@ -28,7 +28,7 @@ export default defineConfig({
           tag: 'meta',
           attrs: {
             property: 'og:image:alt',
-            content: 'Trusted TS — Preemptible Z3-verified TypeScript actors with Landlock/seccomp sandboxes',
+            content: 'Trusted TS — Preemptible Z3-verified TypeScript actors with Linux Landlock/seccomp and macOS Seatbelt sandboxes',
           },
         },
         { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
@@ -38,7 +38,7 @@ export default defineConfig({
           tag: 'meta',
           attrs: {
             name: 'twitter:image:alt',
-            content: 'Trusted TS — Preemptible Z3-verified TypeScript actors with Landlock/seccomp sandboxes',
+            content: 'Trusted TS — Preemptible Z3-verified TypeScript actors with Linux Landlock/seccomp and macOS Seatbelt sandboxes',
           },
         },
         ...getStarlightAnalyticsHead('PUBLIC_CF_BEACON_TRUSTED_TS'),
@@ -58,8 +58,8 @@ export default defineConfig({
         {
           label: 'Architecture & Contracts',
           items: [
-            { label: 'tts Engine & VM (Contract v20)', slug: 'architecture/tts-engine' },
-            { label: 'tts-box Host & Sandboxes (Contract v24)', slug: 'architecture/tts-box' },
+            { label: 'tts Engine & VM (Contract v25)', slug: 'architecture/tts-engine' },
+            { label: 'tts-box Host & Sandboxes (Contract v32)', slug: 'architecture/tts-box' },
             { label: 'Formal Verification & Security Model', slug: 'architecture/formal-verification' },
           ],
         },

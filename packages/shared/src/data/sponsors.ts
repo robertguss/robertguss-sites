@@ -36,9 +36,9 @@ export const corporateTiers: CorporateTier[] = [
     priceMonthly: 3000,
     priceLabel: '$3,000/mo',
     slotsLimit: 2,
-    summary: 'For engineering teams relying on Keel, Dana, Mo, or Trusted TS in production and wanting direct roadmap influence.',
+    summary: 'For engineering teams relying on Rain, Mo, Dana, Trusted TS, Keel, Recon, or CodeKnife in production and wanting direct roadmap influence.',
     perks: [
-      'Top-tier logo placement on robertguss.com and all 4 project sites',
+      'Top-tier logo placement on robertguss.com and all 7 project docs sites',
       'Featured logo in all flagship GitHub READMEs',
       'Monthly 1-on-1 architecture & roadmap sync',
       'Priority bug fixes and feature triage',
@@ -54,7 +54,7 @@ export const corporateTiers: CorporateTier[] = [
     summary: 'For data and platform companies adopting single-binary Rust tooling across teams.',
     perks: [
       'Prominent logo on robertguss.com/sponsors and project landing pages',
-      'Logo in all 4 documentation site footers and flagship READMEs',
+      'Logo in all 7 documentation site footers and flagship READMEs',
       'Quarterly technical check-in call',
       'Priority issue triage',
       'Pay via Stripe, Invoice / ACH, or GitHub Sponsors',
@@ -66,7 +66,7 @@ export const corporateTiers: CorporateTier[] = [
     priceMonthly: 500,
     priceLabel: '$500/mo',
     slotsLimit: 10,
-    summary: 'For teams that depend on Keel, Dana, Mo, or Trusted TS and want visible open-source support.',
+    summary: 'For teams that depend on Rain, Mo, Dana, Trusted TS, Keel, Recon, or CodeKnife and want visible open-source support.',
     perks: [
       'Company logo & link on robertguss.com/sponsors and docs footers',
       'Monthly maintainer engineering update',

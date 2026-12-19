@@ -17,7 +17,7 @@ export default defineConfig({
       title: 'Keel Data Stack',
       description: 'One fast Rust binary for data engineering, proof-carrying SQL auditing, zero-PII production twins, federated querying, and pure-Rust ML (DX + AX).',
       social: [
-        { icon: 'github', label: 'GitHub', href: 'https://github.com/robertguss/keel-stack' },
+        { icon: 'github', label: 'GitHub', href: 'https://github.com/robertguss/keel' },
         { icon: 'x.com', label: 'X', href: 'https://x.com/_robguss' },
       ],
       head: [

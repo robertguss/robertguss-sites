@@ -1,39 +1,113 @@
 ---
 title: Quickstart
-description: Build tts and tts-box, scaffold a verified project, test against Node parity, fuzz with tts sim, and generate Z3 proof certificates.
+description: Install tts, tts-box, and verified Z3 4.16.0, scaffold verified services or zero-glue framework boxes, prove invariants, and run durable Code Mode and watch-reload dev servers.
 ---
 
-## Build `tts` & `tts-box`
+import { Aside } from '@astrojs/starlight/components';
+
+Go from zero to a formally verified, durable TypeScript service (or sandboxed Hono/Express app) in **10 minutes** on Linux or macOS.
+
+## 1. Install `tts`, `tts-box`, and Z3 `4.16.0`
+
+### Option A — Release Installer (`linux-x86_64`, `linux-aarch64`, `darwin-arm64`)
+
+Downloads the official archive and `SHA256SUMS`, verifies the SHA-256 digest before extracting, and installs `tts`, `tts-box`, and verified **Z3 `4.16.0`** (with `LICENSE-Z3.txt`) to `~/.local/bin` (override with `TTS_INSTALL_DIR`). Pass `--no-toolchain` to skip Z3.
 
 ```sh
-npm ci
+curl -fsSL https://raw.githubusercontent.com/robertguss/trusted-ts/main/scripts/install.sh | sh
+```
+
+<Aside type="note" title="Pinning Legacy Releases">
+  Published tags through `v0.26.0` do not ship a bundled solver; `install.sh --version=v0.26.0` skips Z3 and requires installing Z3 separately for `tts prove`.
+</Aside>
+
+### Option B — Build from Source
+
+Requires the pinned Rust toolchain (`rust-toolchain.toml`). Install Z3 separately if building from source and using `tts prove` or `tts-box attest`. Sandboxed npm boxes require **Node.js 22.18+** (and **npm 11.10+** for `tts-box add` / `install`); use Node.js 24 for optional `--compare-node` runs.
+
+```sh
+git clone https://github.com/robertguss/trusted-ts.git
+cd trusted-ts
 cargo build --release --locked
-
-target/release/tts --help
-target/release/tts-box --help
-target/release/tts-box doctor
-target/release/tts-box status
+export PATH="$PWD/target/release:$PATH"
 ```
 
-## Scaffold, Check, Test, Fuzz & Formally Prove
-
-`tts-box init` scaffolds a 4-file verified project (`actor.ts`, `actor.test.ts`, `manifest.json`, and `README.md`) using `basic`, `webhook`, or `mcp` templates:
+### Verify Your Host Environment
 
 ```sh
-target/release/tts-box init /tmp/my-service --template=webhook
-target/release/tts check --json /tmp/my-service/actor.ts /tmp/my-service/actor.test.ts
-target/release/tts test --jobs=2 --compare-node /tmp/my-service/actor.test.ts
-target/release/tts sim --seeds=1..20 /tmp/my-service/manifest.json
-target/release/tts prove --jobs=2 --json --sarif=/tmp/my-service.sarif --cache=/tmp/my-prove-cache --cert=/tmp/my-service-cert.md /tmp/my-service/manifest.json
+tts --version
+tts-box --version
+tts-box doctor
 ```
 
-## Verify Corpus & Run Differential Tests
+Use `tts-box doctor --json` (or `tts-box doctor --json manifest.json`) for machine-readable host, sandbox, and manifest preflight checks.
+
+## 2. Scaffold a Project (`tts-box init`) or Wrap an Existing App (`tts-box cage`)
+
+Pick one of the 5 built-in templates:
+
+| Template | Command | What You Get |
+| :--- | :--- | :--- |
+| **`basic`** | `tts-box init my-app --template=basic` | 4-file stateful strict actor (`actor.ts`, `actor.test.ts`, `manifest.json`, `README.md`) |
+| **`webhook`** | `tts-box init my-hook --template=webhook` | Async HMAC-SHA256 webhook receiver + admin `/healthz` & `/metrics` |
+| **`mcp`** | `tts-box init my-mcp --template=mcp` | Strict actor exposed as a typed MCP (`2025-03-26`) tool server |
+| **`hono`** *(Linux & macOS boxes)* | `tts-box init my-api --template=hono` | Zero-glue Z3-verified `policy.ts` gatekeeper + built-in Fetch bridge (`box/bridge.json`, `box/app/routes.ts`) |
+| **`express`** *(Linux & macOS boxes)* | `tts-box init my-web --template=express` | Zero-glue Z3-verified `policy.ts` gatekeeper + built-in Node-HTTP bridge (`box/bridge.json`, `box/app/server.ts`) |
+
+Already have an existing Fetch/Hono, Express, Fastify, or built Next.js app? Wrap it with zero glue code and without modifying your source repository:
 
 ```sh
-target/release/tts check corpus/*.ts
-target/release/tts sim --seeds=1..200 corpus/verified_escrow.ts
-target/release/tts prove --cert=/tmp/escrow-cert.md corpus/verified_escrow.ts
+tts-box cage ./my-existing-app --out=/tmp/my-caged-app
+```
 
-node contract/smoke/run.mjs "target/release/tts run"
-node contract/compare.mjs corpus "target/release/tts run"
+Example with the `webhook` template:
+
+```sh
+tts-box init /tmp/my-hook --template=webhook
+cd /tmp/my-hook
+```
+
+## 3. Check, Unit-Test, Simulate & Formally Prove
+
+`tts` runs an **in-process native strict TypeScript typechecker** across `tts check`, `tts test`, `tts sim`, and `tts prove`—strict actors work with **zero Node.js or external `tsc` dependency**, measuring **`< 5 ms`** in the single-file benchmark:
+
+```sh
+tts check --json actor.ts actor.test.ts
+tts test --jobs=2 --compare-node actor.test.ts
+tts sim --seeds=1..20 manifest.json
+tts prove --jobs=2 --sarif=prove.sarif --emit-test=./cex --cert=cert.md manifest.json
+```
+
+If an edit breaks `invariant(state)` or leaks a `__label`-tainted value across a capability boundary, `tts prove` exits `1` with a VM-confirmed counterexample, `<file>:<line>:<col>` span, SARIF 2.1.0 finding (`TTS001`–`TTS006`), and optional failing `tts test` files (`--emit-test`). Point your editor LSP client at `tts lsp` for live in-memory diagnostics, hover counterexamples, and `/** @invariant ... */` Quick Fixes.
+
+## 4. Iterate with `tts-box dev`, `tts eval`, and Verified Code Mode
+
+`tts-box dev` watches your manifest, actor import graph, and box `bridge.json` / `adapter.mjs` / `app/**` files on Linux and macOS. It runs `tts check` before every reload—if you save a broken edit, the last known-good server stays up while diagnostics print to stderr:
+
+```sh
+WEBHOOK_SECRET="dev-secret" tts-box dev --db=./dev.db manifest.json
+```
+
+For `hono`, `express`, or `cage` projects, install the locked box once (`tts-box add` + `tts-box audit` + `tts-box install`) and then run `tts-box dev`: edits to `box/app/*.ts`, `box/bridge.json`, or `box/adapter.mjs` fast-sync in ~400 ms without re-running `npm ci` while keeping the platform sandbox and `net: false` active.
+
+For metered single-shot execution or AI-authored Code Mode snippets:
+
+```sh
+printf 'export function main(input: { x: number }): number { return input.x * 2; }\n' \
+  | tts eval --input='{"x":21}' -
+
+tts-box codemode --db=./codemode.db manifest.json
+```
+
+## 5. Run in Production with Boot Attestation (`tts-box serve`)
+
+Sign Z3/taint proof obligations and OSV-audited box stamps in CI with Ed25519, then boot fail-closed with SQLite WAL durability (`--db`) and secret-redacted JSON operational logs (`--log-format=json`):
+
+```sh
+tts-box attest --keygen
+tts-box attest manifest.json --out=proof.att.json
+
+WEBHOOK_SECRET="$PROD_WEBHOOK_SECRET" TTS_ATTEST_PUBKEY="$PROD_ATTEST_PUBKEY" \
+  tts-box serve --require-attest=proof.att.json \
+    --db=/var/lib/my-hook/state.db --log-format=json manifest.json
 ```

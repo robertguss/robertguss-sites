@@ -1,24 +1,42 @@
 ---
 title: Verified Escrow CLI Walkthrough
-description: Real CLI verification, 100-seed simulation, and turn-by-turn NDJSON execution of Trusted TS verified_escrow.ts (v0.23.0).
+description: In-process native checking, 500-seed deterministic simulation, turn-by-turn NDJSON execution, and bundled Z3 4.16.0 formal proofs for corpus/verified_escrow.ts (v0.27.0).
 ---
 
 import { Aside } from '@astrojs/starlight/components';
 
-This walkthrough executes [`corpus/verified_escrow.ts`](https://github.com/robertguss/trusted-ts/blob/v0.23.0/corpus/verified_escrow.ts) (from `trusted-ts` tag `v0.23.0`) directly through the compiled `tts` binary with zero mocked output.
+This walkthrough walks through [`corpus/verified_escrow.ts`](https://github.com/robertguss/trusted-ts/blob/v0.27.0/corpus/verified_escrow.ts) in `trusted-ts` `v0.27.0` using the `tts` CLI, in-process native typechecker, simulator, NDJSON actor runner, and bundled Z3 `4.16.0` prover.
 
 ## Program Highlights
 
-`verified_escrow.ts` models an escrow state machine with:
-- Nominal taint branding (`type Secret = string & { readonly __label?: "secret" }`) + `redactMemo(memo: Secret)` so secret memos never leak into public `Reply.audit` strings
-- Conservation invariant enforced transactionally across every turn:
+`verified_escrow.ts` models a stateful escrow actor with:
+
+- Nominal taint branding (`type Secret = string & { readonly __label?: "secret" }`) paired with an explicit `/** @sanitizer */` helper (`redactMemo(memo: Secret)`) so secret memos never leak into public `Reply.audit` strings.
+- An integer conservation invariant enforced transactionally across every turn:
 
 ```ts
+/** @sanitizer */
+function redactMemo(memo: Secret): string {
+  if (memo.length === 0) {
+    return "empty";
+  }
+  return "[redacted]";
+}
+
 export function invariant(state: State): boolean {
   return (
+    Number.isInteger(state.available) &&
+    Number.isInteger(state.locked) &&
+    Number.isInteger(state.settled) &&
+    Number.isInteger(state.totalDeposited) &&
+    Number.isInteger(state.txCount) &&
     state.available >= 0 &&
+    state.available <= 1000000000 &&
     state.locked >= 0 &&
+    state.locked <= 1000000000 &&
     state.settled >= 0 &&
+    state.settled <= 1000000000 &&
+    state.totalDeposited >= 0 &&
     state.txCount >= 0 &&
     state.totalDeposited <= 1000000000 &&
     state.txCount <= 1000000000 &&
@@ -27,36 +45,32 @@ export function invariant(state: State): boolean {
 }
 ```
 
-## 1. Strict Type-Checking (`tts check --json`)
+## 1. In-Process Native Strict Checking (`tts check --json`)
 
-Running `tts check --json verified_escrow.ts` validates strict TypeScript subset compliance and outputs machine-readable JSON diagnostics:
+In `v0.27.0`, `tts check` runs the in-process native strict TypeScript checker with **zero Node.js or external `tsc` dependency** (`< 5 ms` single-file benchmark):
 
 ```sh
-tts check --json verified_escrow.ts
+tts check --json corpus/verified_escrow.ts
 ```
 
 ```json
 {"ok":true,"diagnostics":[]}
 ```
 
-## 2. Deterministic Simulation (`tts sim --seeds=1..100`)
+## 2. Deterministic Simulation (`tts sim`)
 
-`tts sim` drives fuzz-generated message sequences and invalid edge cases across `100` deterministic seeds inside the VM:
+`tts sim` drives fuzz-generated message sequences and invalid edge cases across deterministic seeds inside the VM. In the `v0.27.0` Pillar 2 simulation benchmark (`500` seeds × `50` steps, `1.3 s` elapsed):
 
 ```sh
-tts sim --seeds=1..100 verified_escrow.ts
+tts sim --seeds=1..500 --steps=50 corpus/verified_escrow.ts
 ```
 
-```text
-tts sim: PASS (100 seeds, 2500 turns, 398 misfits rejected, 0 violations)
-```
-
-- `2,500` simulation turns executed deterministically across `100` seeds
-- `398` invalid/out-of-bounds transitions (`misfits`) rejected cleanly without violating `invariant(state)` (`0 violations`)
+- **`25,000`** simulation turns executed deterministically across `500` seeds
+- **`3,770`** invalid/out-of-bounds transitions (`misfits`) rejected cleanly without violating `invariant(state)` (**`0` violations**)
 
 ## 3. Turn-by-Turn Actor Execution (`tts run`)
 
-Streaming line-delimited JSON commands to `tts run verified_escrow.ts` spawns an isolated actor initialized at `start` (`available: 100, totalDeposited: 100`) and executes synchronous request/reply transitions:
+Streaming line-delimited JSON commands to `tts run corpus/verified_escrow.ts` spawns an isolated actor initialized at `start` (`available: 100, totalDeposited: 100`) and executes synchronous request/reply transitions:
 
 1. **Spawn `escrow1`**
    - Request: `{"id":1,"op":"spawn","kind":"verified_escrow","name":"escrow1"}`
@@ -77,16 +91,18 @@ Streaming line-delimited JSON commands to `tts run verified_escrow.ts` spawns an
    - Request: `{"id":6,"op":"send","to":"escrow1","msg":{"op":"inspect"}}`
    - Response: `{"id":6,"reply":{"ok":true,"available":90,"locked":20,"settled":40,"audit":"inspect"}}`
 
-## 4. Formal Z3 Obligation Proof (`tts prove`)
+## 4. Formal Z3 `4.16.0` Obligation Proof (`tts prove`)
 
-<Aside type="note" title="Requires z3 on PATH or TTS_Z3">
-  `tts prove` dispatches SMT obligations (`init_invariant`, `handle_no_panic`, `inductive_invariant`, and taint non-interference) to Z3. Because the `z3` binary was not installed on the build VM where this walkthrough was captured, `tts prove` is intentionally omitted here rather than mocked.
+<Aside type="tip" title="Verified Z3 4.16.0 Bundled by Default">
+  The `v0.27.0` release installer (`scripts/install.sh`) installs SHA-256-verified **Z3 `4.16.0`** automatically alongside `tts` and `tts-box`—no separate solver setup is required.
 </Aside>
 
-On any machine with `z3` installed (`apt install z3` / `brew install z3`), run:
+Run `tts prove` to discharge `init_invariant`, `handle_no_panic`, `inductive_invariant`, and explicit-flow `__label` crossing taint obligations:
 
 ```sh
-tts prove --cert=/tmp/escrow.cert.json --sarif=/tmp/escrow.sarif verified_escrow.ts
+tts prove --cert=/tmp/escrow-cert.md --sarif=/tmp/escrow.sarif --emit-test=/tmp/escrow-cex corpus/verified_escrow.ts
 ```
 
-This emits a machine-verifiable SHA-256 certificate (`/tmp/escrow.cert.json`) and SARIF 2.1.0 report (`/tmp/escrow.sarif`) alongside zero exit status when all obligations discharge.
+- Exits `0` when all obligations discharge, writing a SHA-256-bound Markdown Proof & Capability Certificate (`/tmp/escrow-cert.md`, including `/** @sanitizer */` audit entries) and a SARIF 2.1.0 report (`/tmp/escrow.sarif`, rule IDs `TTS001`–`TTS006`).
+- If you break `invariant(state)` (for example, omitting a bounds check on `lock`/`refund`) or return `msg.memo` without calling `redactMemo`, `tts prove` exits `1` with a VM-confirmed counterexample, `<file>:<line>:<col>` diagnostic, and reproducible failing `tts test` files under `/tmp/escrow-cex`.
+- For production manifests, bind these proofs into an Ed25519 boot attestation with `tts-box attest manifest.json --out=proof.att.json` and enforce fail-closed verification with `tts-box serve --require-attest=proof.att.json`.

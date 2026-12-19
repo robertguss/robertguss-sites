@@ -1,46 +1,22 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Idempotently ensures .github/FUNDING.yml exists on all flagship and high-star
-# repositories. Safe to re-run once dirty local working trees are committed.
-
 FUNDING_CONTENT=$'github: [robertguss]\ncustom: ["https://robertguss.com/sponsors"]\n'
 
 REPOS=(
+  "robertguss/rain"
+  "robertguss/mist"
+  "robertguss/drain"
+  "robertguss/raindb"
+  "robertguss/rainkv"
   "robertguss/mo"
-  "robertguss/modb"
-  "robertguss/mobrowse"
-  "robertguss/vellum"
-  "robertguss/arvo"
-  "robertguss/motet"
-  "robertguss/mosh"
   "robertguss/dana"
   "robertguss/trusted-ts"
+  "robertguss/keel"
   "robertguss/recon"
   "robertguss/codeknife"
-  "robertguss/keel-stack"
-  "robertguss/runkeel"
-  "robertguss/fetchkeel"
-  "robertguss/dapkeel"
-  "robertguss/datakeel"
-  "robertguss/loadkeel"
-  "robertguss/sqlkeel"
-  "robertguss/statkeel"
-  "robertguss/mapkeel"
-  "robertguss/pgkeel"
-  "robertguss/litekeel"
-  "robertguss/maskkeel"
-  "robertguss/sheetkeel"
-  "robertguss/auditkeel"
-  "robertguss/scorekeel"
-  "robertguss/driftkeel"
-  "robertguss/evalkeel"
-  "robertguss/textkeel"
-  "robertguss/feakeel"
+  "robertguss/mirage"
   "robertguss/homebrew-tap"
-  "robertguss/Astro-Theme-Creek"
-  "robertguss/claude-code-toolkit"
-  "robertguss/bmad_automated"
 )
 
 command -v gh >/dev/null 2>&1 || { echo "gh CLI required" >&2; exit 2; }

@@ -8,16 +8,16 @@ Keel ships as **one unified Rust binary (`keel`)** consolidating all 18 engines,
 ## Option 1: Prebuilt Release Binary (Fastest, No Rust Required)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/robertguss/keel-stack/main/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/robertguss/keel/main/scripts/install.sh | bash
 ```
 
-`install.sh` downloads the matching platform tarball (`x86_64` / `aarch64` for Linux and macOS) from `robertguss/keel-stack` GitHub Releases, verifies `SHA256SUMS.txt`, installs `keel` to `~/.local/bin`, installs legacy multi-call shims (pass `--no-shims` to skip), and runs `keel doctor`.
+`install.sh` downloads the matching platform tarball (`x86_64` / `aarch64` for Linux and macOS) from `robertguss/keel` GitHub Releases, verifies `SHA256SUMS.txt`, installs `keel` to `~/.local/bin`, installs legacy multi-call shims (pass `--no-shims` to skip), and runs `keel doctor`.
 
 ## Option 2: Install from Source with Cargo
 
 ```sh
-git clone https://github.com/robertguss/keel-stack
-cd keel-stack
+git clone https://github.com/robertguss/keel
+cd keel
 ./scripts/install.sh --method local
 ```
 
@@ -29,7 +29,7 @@ Or build a lean core-only binary without the optional Canvas Data 2 pack:
 
 ## Option 3: Homebrew
 
-A Homebrew formula template is maintained in [`packaging/homebrew/keel.rb`](https://github.com/robertguss/keel-stack/blob/main/packaging/homebrew/keel.rb) with automatic shell completions and `keel doctor` verification.
+A Homebrew formula template is maintained in [`packaging/homebrew/keel.rb`](https://github.com/robertguss/keel/blob/main/packaging/homebrew/keel.rb) with automatic shell completions and `keel doctor` verification.
 
 ## Verify Installation & Legacy Multi-Call Shims
 

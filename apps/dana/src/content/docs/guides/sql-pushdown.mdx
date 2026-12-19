@@ -1,58 +1,74 @@
 ---
-title: Unified SQL Pushdown
-description: Run one typed |> pipeline across CSV, Parquet, SQLite (--attach), and PostgreSQL v3.0 with parameterized SQL pushdown and offline schema.lock checks.
+title: Formats, SQLite & PostgreSQL
+description: Streaming CSV/TSV/JSONL/Parquet adapters, bundled SQLite streaming, PostgreSQL parameterized SQL pushdown, schema.lock catalog checks, and safe db_upsert rules.
 ---
 
-Dana compiles eligible leading stages of a database pipeline into **100% parameterized SQL** (`SQLite` or native `PostgreSQL` v3.0 wire protocol), streams the intermediate rows into the vectorized 2,048-row columnar VM for complex local stages, and verifies table schemas offline against `schema.lock` snapshots.
+Dana v2 executes one typed Core IR 2.1 pipeline across staged files, bundled SQLite, and PostgreSQL with `rustls` TLS — enforcing `schema.lock` floors, domain admission, and fail-closed `db_upsert` compatibility on every read and write.
 
-## What Pushes Down
+## 1. Staged File Formats & Quarantine
 
-Supported pushdown stages include:
-- Projection & column dropping (`select`, `drop`)
-- Parameterized `where` predicates (`known_not_null` join simplification)
-- `derive` expressions including `dedupe_by`, `coarsen`, `try_parse_date`, `try_parse_decimal`, calendar/DST ops, and bucket `CASE` expressions
-- SQLite `--attach` / `?attach=` multi-database queries
-- PostgreSQL array decoding and materialized parse/timezone CTEs
+File extensions select the format adapter automatically:
 
-## Inspecting Pushdown & Provenance (`dana explain`)
+- **CSV / TSV** (`.csv`, `.tsv`, optionally `.gz` pure-Rust `flate2` or `.zst`): header-matched UTF-8 with doubled-quote escaping, `extra_columns: reject|ignore|quarantine` (default `reject`), and `sanitize_formulas: true` on sinks.
+- **JSON / JSONL** (`.json` object arrays, `.jsonl` line-delimited): rejects duplicate object keys; exact number tokens and ISO temporal / lowercase hex `Bytes` payloads.
+- **Flat Parquet** (`.parquet`, backed by `parquet` `60.2` with zero `arrow-*` crates):
+  - Read & write: uncompressed, gzip, zstd.
+  - Read-only: Snappy, `BYTE_STREAM_SPLIT`, `DELTA_*`, `RLE_DICTIONARY`, `PLAIN`, DataPage V1/V2.
+  - Streams page-by-page via `ColumnChunkCursor` in `O(cols × 1 page)` memory (plus per-column dictionaries), decoding signed `INT8..INT64` and unsigned `UINT8..UINT64` (routing values `> i64::MAX` to `decode`) and UTC/naive timestamps (routing sub-microsecond nanosecond remainders to `decode`). Nested/repeated declared columns and `INT96` timestamps are rejected explicitly.
 
-Run `dana explain --dialect sqlite` (or `postgres`) to inspect the exact split between database SQL and the local VM, alongside step-by-step sensitivity provenance. Below is real output from `dana explain --dialect sqlite examples/enrollment-report.dana` (`dana v0.7.3`):
+Every file source exposes `.ok` (accepted rows in input order) and `.bad` (quarantine rows with exact schema `line: Int`, `column: Text`, `error_kind: Text` of `shape`, `decode`, or `constraint` — never raw cell payloads).
+
+## 2. Bundled SQLite (Direct Columnar VM Streaming)
+
+SQLite uses bundled `rusqlite` (`bundled`, `hooks`, `#![forbid(unsafe_code)]`, zero system `libsqlite3`) with defense-in-depth hardening:
+
+- Opens strictly with `SQLITE_OPEN_NOFOLLOW | SQLITE_OPEN_FULL_MUTEX` (never `SQLITE_OPEN_URI`).
+- Enforces `DEFENSIVE=true`, `TRUSTED_SCHEMA=false`, `DQS_DDL=false`, `DQS_DML=false`, `ENABLE_FKEY=true`, `ENABLE_ATTACH_CREATE=false`, `ENABLE_ATTACH_WRITE=false`, a 5-second busy timeout, and a read-only `Connection::authorizer` permitting only `Read`, `Select`, non-`load_extension` `Function`, and `Recursive`.
+- **Direct VM streaming**: SQLite sources stream directly in a single pass through Dana's columnar VM (SQLite SQL pushdown was intentionally removed in Slice 2B). Connections bound to the same canonical path share a read snapshot, and a read-and-upsert job defers its write transaction until the read session closes.
+
+## 3. PostgreSQL Parameterized SQL Pushdown
+
+PostgreSQL connects over pure-Rust `postgres` + `tokio-postgres-rustls` + `rustls` supporting:
+
+- `sslmode` (`disable|prefer|require|verify-ca|verify-full`, default `verify-full`), `sslrootcert`, mTLS (`sslcert` + `0600`-verified `sslkey`), SCRAM-SHA-256 with `channel_binding` (`disable|prefer|require`, default `prefer`), `password_file`, `search_path`, `connect_timeout`, and `io_timeout`.
+- Pre-execution `RowDescription` validation on `query_batches` and sanitized SQLSTATE-only error reporting.
+
+Inside a `REPEATABLE READ READ ONLY` transaction snapshot:
+
+1. **Live catalog verification & admission**: compares live catalog types, nullability, and unique keys against `schema.lock`. Tables whose columns are all domain-total (or backed by validated `pg_constraint` `CHECK` finite proofs) with no schema `where` predicates and lock-verified keys satisfy admission in **O(1)** via catalog verification. Tables with `numeric`, `double`/`real`, `date`, `timestamptz`, or `timestamp` columns admit via a single zero-transfer `SELECT 1 FROM <table> WHERE (<bad_domain_preds>) LIMIT 1` query inside the snapshot (falling back to full Rust admission only for `interval`, schema `where` predicates, or unlocked keys).
+2. **Index-friendly parameterized pushdown**: pushes only operations with proven equivalent ordering, checks, arithmetic, and labels. Omits unnecessary `ROW_NUMBER()`, `AS MATERIALIZED`, and read-side `CAST(... AS BIGINT)` barriers on non-fallible pipelines so native B-tree indexes fire on primary keys, while binding every value as a parameter (never concatenating SQL).
+
+## 4. `schema.lock` & Safe `db_upsert`
+
+Host operators own `schema.lock` and refresh proposals explicitly with `dana schema-sync` (never silently at runtime). Each entry pins `row` and `order` floors, column types, confidentiality tags, and host attributes (`trusted`, `untrusted`, `person_id`, `non_additive`):
 
 ```text
-== fn program_term_metrics ==
--- plan #0 (dialect: sqlite) --
-[LOGICAL PLAN]
-  Drop([__win_2])
-    Derive([headcount_change])
-      Window([__win_2])
-        Sort([program:Asc, term_start:Asc])
-          SuppressSmallGroups(min=5, mode=Drop)
-            HashAggregate([students:CountDistinct, avg_gpa:Mean])
-              GroupBy([program, term, term_start])
-                HashJoin(InnerMany, on=[student_id])
-                  Select([student_id, program])
-                    Filter
-                      SourceDB(Student)
-                  SourceDB(CourseEnrollment)
-[SQL PUSHDOWN -> sqlite] (db=Seminary, bind=__dana_pushdown_0, ops=[SourceDB(Student) -> Filter -> Select([student_id, program]) -> SourceDB(CourseEnrollment) -> Join(InnerMany)])
-  SELECT "_jl1"."student_id" AS "student_id", "_jl1"."program" AS "program", "_jr2"."term" AS "term", "_jr2"."term_start" AS "term_start", "_jr2"."credits" AS "credits", "_jr2"."grade_points" AS "grade_points" FROM (SELECT "student_id" AS "student_id", "program" AS "program" FROM "Student" WHERE "active?") AS "_jl1" INNER JOIN (SELECT "student_id" AS "student_id", "term" AS "term", "term_start" AS "term_start", "credits" AS "credits", "grade_points" AS "grade_points" FROM "CourseEnrollment") AS "_jr2" ON ("_jl1"."student_id" = "_jr2"."student_id")
-[PARAMETERS] (none)
-[PUSHDOWN BOUNDARY: grouped ExecPlan summarize under suppress_small_groups preserves first-seen order unless followed by total sort]
-[LOCAL VM SUFFIX]
-  Drop([__win_2])
-    Derive([headcount_change])
-      Window([__win_2])
-        Sort([program:Asc, term_start:Asc])
-          SuppressSmallGroups(min=5, mode=Drop)
-            HashAggregate([students:CountDistinct, avg_gpa:Mean])
-              GroupBy([program, term, term_start])
-                SourceExpr
-[SENSITIVITY PROVENANCE]
-  ENTER SourceDB(Student): tags=[pii], cols=[student_id:[pii], email:[pii]], row_tags=[]
-  DROP_COL Select([student_id, program]): removed tagged cols [email:[pii]]
-  ENTER SourceDB(CourseEnrollment): tags=[ferpa, pii], cols=[student_id:[pii], grade_points:[ferpa]], row_tags=[]
-  PROPAGATE Join(InnerMany, on=[student_id]): key tags [pii] -> row_tags=[pii]
-  PROPAGATE Summarize: row_tags=[pii], aggs=[students(CountDistinct,Blending)=[pii], avg_gpa(Mean,Blending)=[ferpa, pii]]
-  CLEAR SuppressSmallGroups(min=5, mode=Drop): cleared [ferpa, pii] (remaining=[])
-  OUTPUT: PUBLIC (no sensitivity tags remaining)
+database Seminary postgres
+table "students" {
+  row [ferpa, pii, untrusted]
+  order [ferpa, pii, untrusted]
+  student_id: bigint [pii, person_id]
+  email: text [pii, untrusted]
+  program: text [ferpa, untrusted]
+  key(.student_id)
+}
+
+file "expenses.csv" {
+  row []
+  order []
+  Category: text [trusted]
+  Amount: numeric []
+}
 ```
+
+When writing via `db_upsert(Store, "entries", key: .id, allows: [...])`, Dana enforces strict lossless compatibility both statically and at live catalog check time:
+
+- Input grain must cover the declared `key` and match a locked unique key.
+- Rejects views, materialized views, unprojected non-nullable target columns without defaults, and unmodelled, partition-local, ready-but-invalid, or extra SQLite/PostgreSQL unique constraints absent from `schema.lock`.
+- Rejects narrowing PostgreSQL target types (`integer`, `smallint`, `real`, `text(n)`, `uuid`, `bpchar`, `timestamptz(p)` / `timestamp(p)` with `p < 6`, and `numeric(p, s)` with `s < 18` or `p - s < 21`).
+- Persisted `db_upsert` and locked file sinks cannot lower `row`/`order` trust or launder untrusted control flow across jobs.
+- PostgreSQL `JSONB` remains deferred in `0.12.2-beta`.
+
+## 5. Inspecting Plans (`dana explain`)
+
+Run `dana explain --show-constants --policy dana.policy --lock schema.lock job.dana` (or `--json` for structured `ExplainReport` output) to inspect checked dependencies, labels, keys, release coordinates, and PostgreSQL pushdown splits before running live queries.

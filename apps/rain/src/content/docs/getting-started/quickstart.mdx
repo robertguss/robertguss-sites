@@ -1,0 +1,166 @@
+---
+title: Quickstart & Known Limits
+description: Install Rain v0.11.0, scaffold a project with rain new, learn everyday idioms, and review honest pre-1.0 Known Limits.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Get from zero to a statically checked native binary with deterministic fault simulation, canonical formatting, and machine-readable trust receipts in ~15 minutes.
+
+## 1. Install Rain
+
+**Requirements:** `clang`, `ar`, and `python3` (3.11+) on macOS (Apple Silicon or Intel) or Linux.
+
+<Tabs>
+  <TabItem label="Homebrew (Recommended)">
+    ```bash
+    brew install robertguss/tap/rain
+    rain version
+    ```
+  </TabItem>
+  <TabItem label="Prebuilt Tarball (No Homebrew)">
+    ```bash
+    VER=v0.11.0
+    TARGET=x86_64-linux
+    curl -fsSLO "https://github.com/robertguss/rain/releases/download/${VER}/rain-${VER}-${TARGET}.tar.gz"
+    curl -fsSLO "https://github.com/robertguss/rain/releases/download/${VER}/SHA256SUMS.txt"
+    sha256sum --ignore-missing -c SHA256SUMS.txt
+    tar -xzf "rain-${VER}-${TARGET}.tar.gz" -C "$HOME/.local" --strip-components=1
+    export PATH="$HOME/.local/bin:$PATH"
+    rain version
+    ```
+    On macOS Apple Silicon, set `TARGET=aarch64-macos` and verify with `shasum -a 256 -c SHA256SUMS.txt`.
+  </TabItem>
+  <TabItem label="Build from Source">
+    ```bash
+    git clone https://github.com/robertguss/rain.git
+    cd rain
+    python3 -B tools/install_prefix.py --prefix "$HOME/.local"
+    export PATH="$HOME/.local/bin:$PATH"
+    rain version
+    ```
+  </TabItem>
+</Tabs>
+
+All compilation artifacts, runtime archives, and `.raini` interfaces live under `$RAIN_CACHE_DIR` (default `~/.cache/rain`). Rain writes `0` bytes of build artifacts into your project directory.
+
+## 2. Your First Project
+
+Scaffold, type-check, test under ASan/UBSan, run, and build a standalone release binary:
+
+```bash
+rain new hello_rain
+cd hello_rain
+rain check
+rain test --sanitize
+rain test --filter parse_port --sanitize
+rain run
+rain build --release -o /tmp/hello_rain
+/tmp/hello_rain
+```
+
+`rain new` generates `rain.toml` (`[package].src_dir = "src"` and `[dependencies]`), `src/main.rain` with an inline `test "..."` block, and `.gitignore`.
+
+Forward CLI arguments to your binary after `--`:
+
+```bash
+rain run -- --flag value
+```
+
+## 3. Everyday Idioms
+
+Rain has no GC and no call-site lifetime annotations. Five everyday forms cover most code:
+
+- **Explicit call-site modes (`read`, `inout`, `take`):** Immutable borrow, exclusive in-place mutation, and ownership transfer appear directly at every call site.
+- **Deterministic linear cleanup (`with ... close`, `defer`, `errdefer`):** Linear resources (`ByteBuf`, `List`, `Map`, `File`, `TcpStream`, or user `linear struct`s) must be consumed exactly once on every path. Use `with var x = ... { ... } close free_fn(take x)` for scoped ownership, `defer` for block-local LIFO cleanup, and `errdefer` inside `Result`-returning constructors so cleanup fires on `try`/`return err(...)` while disarming on `take` along the `ok(...)` path.
+- **Borrowed pattern matching (`match read`):** Inspects enums and `Result` values without moving or cloning payloads; non-`Free` payload bindings carry immutable `read` loans tied to the scrutinee root variable to prevent aliasing or use-after-free (`R106` suggests `match read` whenever a consuming `match` touches a borrowed parameter).
+- **Lazy error mapping (`try ... else`):** `try expr else err_val` maps any `err(_)` lazily to `err_val` before propagating (desugaring to `try map_err(expr, |_| => err_val)`), working across `Free`, `Owned`, and `Linear` `ok` payloads.
+- **Typed `std/` error enums:** All 11 fallible `std/` modules return zero-cost `Free` `derive(Eq)` error enums instead of raw integer error codes.
+
+```rain
+module Main
+
+import std.Cli
+import std.Str
+
+derive(Eq)
+enum AppError {
+    BadArgs,
+    Oom
+}
+
+fn parse_port(raw: read Bytes) -> Result(Int, AppError) {
+    let sl = try bytes_slice(read raw, 0, bytes_len(read raw)) else AppError.Oom
+    let trimmed = Str.trim(sl)
+    return map_err(slice_parse_int(trimmed), |_| => AppError.BadArgs)
+}
+
+fn run_app() -> Result(Int, AppError) with Env, Stdio {
+    with var argv = try Cli.collect_args() else AppError.Oom {
+        if Cli.positional_count(read argv) == 0 {
+            _ = stdio_write("usage: hello_rain <port>")
+            return ok(8080)
+        }
+        let arg = try Cli.positional_at(read argv, 0) else AppError.BadArgs
+        let port = try parse_port(read arg)
+        return ok(port)
+    } close list_free(take argv)
+}
+
+fn main() -> Int {
+    handle Env with OsEnv {
+        handle Stdio with OsStdio {
+            match run_app() {
+                ok(port) => {
+                    print_int(port)
+                    return 0
+                }
+                err(_) => {
+                    _ = stdio_write_err("error: expected integer port")
+                    return 2
+                }
+            }
+        }
+    }
+}
+
+test "parse_port trims whitespace and rejects non-numeric input" {
+    let p = try parse_port("  9000 \n") else 1
+    expect_eq(p, 9000)
+    match parse_port("abc") {
+        ok(_) => {
+            expect(false)
+        }
+        err(e) => {
+            expect(Eq.eq(read e, read AppError.BadArgs))
+        }
+    }
+}
+```
+
+## 4. Essential CLI & Agent Tooling
+
+| Command | Purpose |
+| --- | --- |
+| `rain doc std.Json` | Generate Markdown or `--json` API docs for a file, directory, `std.<Mod>`, project module, or locked dependency |
+| `rain format --write` | Format `.rain` files or directories into canonical style (`--check --forbid-comments` for CI) |
+| `rain lock` | Pin `path` and 40-hex `git` dependencies from `rain.toml` into `0644` `rain.lock` over build inputs only |
+| `rain diff OLD.rain NEW.rain` | Compiler-backed semantic diff detecting exported signature changes and live OS handler escalations |
+| `rain inspect --json FILE` | Zero-codegen JSON dump of diagnostics, symbols, fields, variants, traits, impls, handlers, and references |
+| `rain lsp` | Stdio Language Server: hover, go-to-definition, references, completions, formatting, and quickfixes (including `R106` `match read`) |
+| `rain mcp` | Validated stdio JSON-RPC MCP server exposing `rain_check`, `rain_inspect`, `rain_test`, `rain_sim`, and `rain_diff` |
+| `rain audit --json FILE` | Deterministic Binary Trust Receipt (`rain.trust_receipt.v1`) listing handlers, `with Panic`, pinned FFI, certs, and TCB |
+
+Copy-pasteable editor configs for Neovim (`vim.lsp.config`), Helix, Zed, and VS Code (plus TextMate highlighting) live in `editors/vscode/` in the Rain repository.
+
+## 5. Known Limits (`0.11.0`)
+
+Rain uses unbounded pre-1.0 SemVer (`0.<minor>.<patch>` — reaching `0.11.0` does not imply proximity to `1.0.0`). Review these boundaries before evaluating:
+
+1. **Syntax and `std/` APIs are not frozen.** Breaking improvements may land between `0.x` releases until an explicit human `1.0.0` decision.
+2. **Platforms:** **macOS (Apple Silicon & Intel) and Linux** only. Windows is not supported.
+3. **Reserved keywords:** `handle` and `close` are globally reserved (`handle Net with ...`, `with ... close ...`), so identifiers like `fn close(...)` or field `handle` must use names such as `close_db` or `hid`.
+4. **No escaping heap closures, proc macros, or `build.rs`.** Closures (`|x| => expr` and `|x| { ... }`) are second-class stack pairs and cannot be returned or stored in structs/containers (`R105`).
+5. **Linear container elements:** `Owned` types (`Bytes`, plain structs containing `Bytes`) auto-drop cleanly inside `List(T)` and `Map(K, V)`, while `linear struct` handles (`File`, `TcpStream`, custom FFI handles) remain explicitly scoped via `with ... close` rather than stored directly in generic containers (`R303`).
+6. **Networking & TLS:** `std.Http` implements HTTP/1.1 (no HTTP/2 or QUIC). TLS 1.3 ships as an audited OpenSSL 3 FFI kit under `examples/tls_kit/`; `rain sim` runs TLS workloads over a deterministic plaintext transport while native runs exercise real OpenSSL 3 TLS 1.3.
+7. **Formal verification trust boundary:** Rain's 38 Lean 4 theorems, 2 TLA+ TLC models, and multi-module `--emit-certs` Wuffs/LUF proofs verify abstract models and per-site arithmetic/bounds deductions; the zero-dependency C17 compiler (`src/`) and runtime (`runtime/`) remain in the TCB (verified under ASan, UBSan, TSan, and mutation-tested VOPR).

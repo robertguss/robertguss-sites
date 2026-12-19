@@ -1,5 +1,5 @@
 import { getCollection } from 'astro:content';
-import { flagshipProjects, moEcosystemItems } from '@robertguss/shared/data/projects';
+import { flagshipProjects, rainEcosystemItems } from '@robertguss/shared/data/projects';
 
 export async function GET() {
   const posts = (await getCollection('blog')).sort(
@@ -9,15 +9,15 @@ export async function GET() {
   const lines = [
     '# Robert Guss',
     '',
-    '> Data & systems engineer building open-source Rust data tools and verifiable AI-native runtimes.',
+    '> Systems & data engineer building AI-native programming languages, verified runtimes, and single-binary Rust tools.',
     '',
     '## Flagship Sites',
     ...flagshipProjects.map(
       (p) => `- [${p.name}](${p.siteUrl}): ${p.tagline} (${p.githubUrl}) — Install: \`${p.installCmd}\``
     ),
     '',
-    '## Mo Ecosystem',
-    ...moEcosystemItems.map((m) => `- [${m.name}](${m.url}) (${m.role}): ${m.description}`),
+    '## Built with Rain',
+    ...rainEcosystemItems.map((m) => `- [${m.name}](${m.url}) (${m.role}): ${m.description} (${m.githubUrl})`),
     '',
     '## Sponsorships',
     '- [Sponsor Robert Guss](https://robertguss.com/sponsors) — Corporate tiers (Premier, Partner, Backer) and Individual GitHub Sponsors (https://github.com/sponsors/robertguss)',
@@ -27,10 +27,11 @@ export async function GET() {
     '',
     '## Machine-Readable Endpoints',
     '- [RSS Feed](https://robertguss.com/rss.xml)',
-    '- [Keel Docs llms.txt](https://keel.robertguss.com/llms.txt)',
-    '- [Dana Docs llms.txt](https://dana.robertguss.com/llms.txt)',
+    '- [Rain Docs llms.txt](https://rain.robertguss.com/llms.txt)',
     '- [Mo Docs llms.txt](https://mo.robertguss.com/llms.txt)',
+    '- [Dana Docs llms.txt](https://dana.robertguss.com/llms.txt)',
     '- [Trusted TS Docs llms.txt](https://trusted-ts.robertguss.com/llms.txt)',
+    '- [Keel Docs llms.txt](https://keel.robertguss.com/llms.txt)',
     '- [Recon Docs llms.txt](https://recon.robertguss.com/llms.txt)',
     '- [CodeKnife Docs llms.txt](https://codeknife.robertguss.com/llms.txt)',
   ];

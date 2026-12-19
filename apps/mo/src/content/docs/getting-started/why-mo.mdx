@@ -1,17 +1,38 @@
 ---
 title: Why Mo
-description: Design philosophy behind Mo — written by agents, verified by humans, Rust guarantees without borrow-checker friction, and live operations.
+description: Design philosophy behind Mo v0.9.5 — calm syntax for human review, Rust-like types without borrow-checker friction, explicit capabilities, and living services.
 ---
 
-Mo is built for **living software**—software written largely by AI agents, read and verified by humans, and inspected, diagnosed, and evolved while it runs.
+Mo is a calm, statically typed, capability-secure programming language and single-binary runtime built for **living software** — software written largely by AI agents, reviewed and verified by humans, and operated, inspected, and evolved while it runs.
+
+It closes the gap between Rust (heavy compile loops and lifetime friction) and Go (missing algebraic types, weaker isolation, weaker built-in verification), while keeping Ruby/Elixir readability for the moments a human reviews critical diffs.
 
 ## The Four Forces Behind Mo
 
-1. **Written by agents, verified by humans.** Even when an agent writes 100% of the code, a human reads the diff and owns the blast radius. Inspired by Yukihiro Matsumoto's philosophy of *developer happiness*, `.mo` files use calm `keyword ... end` blocks, zero semicolons, non-significant indentation, and one canonical 100-column formatter (`mo format`).
-2. **Rust's guarantees without Rust's friction.** Algebraic `struct`/`enum` types, exhaustive `case` matching, explicit `Option(T)` and `Result(T, E)` (dropping a `Result` is compile error `E0412`), checked integer overflow, exact 128-bit `Decimal` arithmetic (`±(2^127 - 1) × 10^-18`), and Perceus in-place reuse—with **no borrow checker** and **no GC pauses**.
-3. **Security by construction, not convention.** Zero ambient authority. `main` declares every capability it receives (`Args`, `Env`, `Console`, `Files`, `Network`, `Sqlite`, `Command`), capabilities narrow monotonically, and production code is forbidden from constructing test fakes.
-4. **Separate constructs for separate physics.** Instead of forcing everything through one abstraction, Mo gives each runtime shape first-class syntax: `api ... end` (multi-worker isolated HTTP), `actor Name ... end` (in-process BEAM-style state machines), and `service ... end` (durable single-writer MCP/HTTP services with live ops).
+1. **Written by agents, verified by humans.** Even when an agent writes most of the code, a human reads the diff and owns the blast radius. Mo uses calm `keyword ... end` blocks, zero semicolons, non-significant indentation, zero warnings, an executable Bison LR(1) grammar (`grammar/mo.y`), and one canonical 100-column formatter (`mo format`).
+2. **Rust's guarantees without borrow-checker friction.** Algebraic `struct`/`enum` types, exhaustive `case` matching, explicit `Option(T)` and `Result(T, E)` with `try` (dropping a `Result` is compile error `E0412`), checked 64-bit `Int`, exact 128-bit `Decimal` arithmetic, and Perceus whole-program borrow inference + in-place reuse (`RESET`/`REUSE`/`SET_FIELD`) on acyclic reference-counted heaps — with no borrow checker and no tracing GC pauses.
+3. **Security by construction, not convention.** Zero ambient authority in Mo source. `main` declares every capability it receives, capabilities narrow monotonically, third-party dependencies in `mo.toml` default strictly to `allow = []` (pure only) with zero build-time code execution, and every capability has an in-memory fake for deterministic zero-I/O tests.
+4. **Two clean concurrency roles, zero function coloring.** Lightweight BEAM-style `process` actors (`Processes`) provide isolated heaps, links, monitors, bounded mailboxes, direct-style I/O without `async`/`await`, and per-process capability confinement. Persistent `durable actor` blocks provide pure, SQLite-backed, `promise`-checked state machines with deterministic crash recovery, offline rehearsal, and typed live upgrades.
+
+## Target Workloads & Explicit Non-Goals
+
+**Mo is built for:**
+- **Web apps and APIs:** Typed JSON/OpenAPI services, SSE/WebSocket streams, and pure-Mo HTTP/MCP servers built on the thin `HttpServer` transport brick and `Web`/`Mcp` stdlib modules.
+- **CLIs and internal tools:** Fast startup, standalone single-binary bytecode bundles (`mo build`), and zero-I/O deterministic tests.
+- **Living stateful services:** Fault-isolated processes, SQLite-backed `durable actor`s, live introspection over `--admin-socket`, and typed live upgrades (`mo push`).
+
+**Mo is explicitly NOT built for:**
+- Desktop GUIs, browsers, windowing systems, or 2D/3D rendering engines.
+- OS kernels, device drivers, firmware, or bare-metal embedded systems.
+
+## Pre-1.0 Honesty & Verification Scope
+
+Mo is currently **`v0.9.5`** and under active **Phase 5** hardening. There is no race to `1.0` — Mo stays pre-1.0 until runtime hardening, formal/security doc reconciliation, macOS CI, and external production soak tests pass.
+
+- **Rust workspace:** 18 crates total — 17 enforce `#![forbid(unsafe_code)]`, while optional Cranelift `mo-jit` confines two `unsafe` blocks (native entry and executable memory reclamation) to its 80-line `trampoline.rs`. Zero OpenSSL and zero dynamic system `libsqlite3` (SQLite is bundled via `rusqlite`, TLS/crypto use `rustls`/`ring`).
+- **Execution model:** The pure-Rust bytecode VM (`MOBC` v0.5) is the canonical reference runtime; JIT-enabled builds on `x86_64` and `aarch64` default to `--engine jit` (lazy per-function Cranelift compilation + loop-backedge OSR). `mo build` packages verified bytecode with the Mo runtime into a single executable — it is a standalone bytecode bundle, not AOT native machine code.
+- **Formal verification scope:** Lean 4 (`formal/MoCore/`) proves type safety over pure sequential Mo Core plus 28 modeled I/O ops (plus saved-state and replay-verdict models), audited across all 44 `MoCore` modules via `Lean.collectAxioms`. BEAM processes, `HttpServer`, `Network`, `Sqlite`, `Command`, Perceus RC, and JIT are tested and fuzzed rather than proven in Lean. TLA+ (`models/`) checks finite models of export generations, failure capture, single-actor swaps, and 2-worker process supervision with `CodeServer` two-version hot swap.
 
 ## Self-Documenting Binary
 
-The `mo` binary embeds its own Language Reference (`mo guide --reference`), build guide (`mo guide`), standard library (`lib/`), and runtime (`runtime/`) so any human or agent has the exact compiler specification offline.
+The `mo` binary embeds its own Language Reference (`mo guide --reference`), build and operations guides (`mo guide`, `mo guide operations`), standard library (`lib/`), and starter kits (`kits/`) so any human or agent has the exact compiler specification offline.

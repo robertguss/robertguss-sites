@@ -1,24 +1,76 @@
 ---
 title: Executable Specs & Diffs
-description: Co-located examples, non-vacuous promise blocks, automatic actor recovery tests, mutation auditing, and behavioral mo diff.
+description: Co-located examples, non-vacuous promises, black-box boundary suites, VOPR chaos simulation, mo statechart, mo diff Trust Receipts, and mo bench in Mo v0.9.5.
 ---
 
-Tests hidden in distant folders drift from implementation. Mo co-locates executable contracts directly inside functions, `actor`s, and `service`s:
+Tests hidden in distant folders drift from implementation. Mo compiles deterministic verification directly into the language, runtime, and CLI:
 
-- **`examples`** verify concrete input/output cases right next to the signature.
-- **`promise`** blocks state universal invariants (`implies`) over inputs and `result` (or `before`/`after` state and `now` on actors/services). `mo test` generates typed inputs, shrinks failing counterexamples, and **rejects vacuous promises** whose antecedent is never true.
-- **`test`** blocks run end-to-end workflows, HTTP routes (`ApiTest.send`), and capability fakes with zero sockets.
-- **Automatic crash-recovery sequences** run automatically on every `actor` and `service`, simulating crashes and restarts to verify persisted state recovers identically.
+- **`examples`:** Concrete input/output assertions placed directly at the top of a function body.
+- **`promise`:** Universal invariants (`implies`) over inputs and `result` (or `before`/`after` state, `now`, and `reply` on `durable actor`s) with optional `allows`/`forbids` anchors. `mo test` generates typed inputs, shrinks failing counterexamples (including builder-sequence shrinking for opaque types), and **rejects vacuous promises** whose antecedent never fires.
+- **`test` & `*_test.mo`:** In-file scenario tests plus adjacent `*_test.mo` black-box boundary test suites (`--black-box`) that can only access `expose`d APIs and fake capabilities.
+- **Automatic `durable actor` recovery:** For every `durable actor`, `mo test` automatically runs `Module.service.recovery` and `Module.service.promise.N` across generated call sequences, clock advances, and crash/restart cycles over the real log and snapshot codec.
 
-## Mutation Auditing (`mo test --mutants`)
+## Trust Receipts, Coverage & Trace Recording
 
-Audit test coverage thoroughness by mutating comparisons, booleans, arithmetic, and constants (`E1439` reveals surviving branches).
+```sh
+mo test --receipt app.mo
+mo test --coverage --lcov coverage.lcov app.mo
+mo test --record /tmp/traces app.mo
+```
+
+- `--receipt` emits a deterministic Trust Receipt summarizing exact counts, file SHA-256, `mo.lock` digest, vacuity checks, VOPR fault counts, and mutation results.
+- `--record DIR` saves private mode-`0600` `.motrace` artifacts for failing tests and shrunk promise counterexamples so you can inspect them offline with `mo rewind` or synthesize a zero-I/O regression test with `mo replay --to-test`.
+
+## Deterministic VOPR Chaos Simulation (`--sim --chaos`)
+
+Run seeded deterministic simulation across the BEAM process scheduler and fake capabilities:
+
+```sh
+mo test --sim --chaos --seed 42 --sim-runs 50 --sim-code-swaps app.mo
+```
+
+VOPR injects crashes at message boundaries, duplicate deliveries, out-of-order messages, code swaps, and timer storms, shrinking failing fault subsets to a minimal trace. Spec code also provides `Files.crash(files, seed)` (512-byte sector tearing for unsynced writes), `Network.with_chaos`, `Sqlite.with_chaos`, and `Clock.with_jitter`.
+
+## Mutation Auditing (`--mutants --changed`)
+
+Audit check thoroughness by mutating comparisons, booleans, arithmetic, and constants (`E1439` reports surviving mutants). Scope audits to touched functions in Git with `--changed`:
+
+```sh
+mo test --mutants --changed app.mo
+```
+
+## Actor Statecharts (`mo statechart`)
+
+Explore a compiled `durable actor`'s reachable state space directly over real VM bytecode — no separate TLA+ model to drift from your application code:
+
+```sh
+mo statechart service.mo --to-test regression_test.mo
+```
+
+`mo statechart` prints a Mermaid `stateDiagram-v2` (or custom state labels via `--view Module.fn`), flags any `promise` violation with its shortest real-code counterexample, and writes a runnable regression test with `--to-test`.
 
 ## Structural & Behavioral Diffs (`mo diff`)
 
-Compare candidate code against Git `HEAD` (or an older revision) across four dimensions:
+Compare a candidate program against Git `HEAD` (or an explicit `OLD` revision):
 
-1. Capability authority expansions or narrowings
-2. Exposed and wire API deltas
-3. Persistent saved-state schema changes
-4. **Behavioral contract checks** running the *old* program's compiled `promise`s and `examples` directly against the *new* implementation
+```sh
+mo diff app.mo
+mo diff old.mo new.mo --migrate Migrations.V2.migrate
+```
+
+`mo diff` verifies capability authority (including `within`, `read_only`, `allow_hosts`, `allow_programs`, and `mo.toml` dependency `allow` ceilings), exposed and wire schemas, durable-state migrations, and **behavioral contracts** by splicing `OLD`'s compiled `promise`s and `examples` directly onto `NEW`. It exits `3` when any of six Trust Receipt alarms fire:
+
+1. `spec_deleted`
+2. `spec_relaxed` (`OLD`'s `forbids` anchors evaluated against edited `NEW` promises)
+3. `wire_schema_breaking`
+4. `capability_widened`
+5. `public_api_breaking`
+6. `migration_unverified`
+
+## Anti-Lying Benchmarks (`mo bench`)
+
+```sh
+mo bench baseline.mo candidate.mo --compare parse_v1:parse_v2
+```
+
+`mo bench` enforces release-only execution (refusing debug builds unless `--allow-debug` is passed), alternating `A/B` trials (minimum 5 per side), black-box anti-DCE sinks, non-`Unit`/non-`Error` output-equality verification, median + `[min..max]` ranges (reporting `inconclusive` whenever ranges overlap), and deterministic VM instruction, allocation, and Perceus RC-reuse counters.

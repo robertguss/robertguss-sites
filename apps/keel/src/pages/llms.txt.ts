@@ -8,7 +8,7 @@ export async function GET() {
     '',
     '## Key Links',
     '- [Home & Unified CLI](https://keel.robertguss.com/)',
-    '- [GitHub Repository (Monorepo)](https://github.com/robertguss/keel-stack)',
+    '- [GitHub Repository (Monorepo)](https://github.com/robertguss/keel)',
     '- [Installation & Legacy Shims](https://keel.robertguss.com/getting-started/installation/)',
     '- [Shared DX + AX Contract](https://keel.robertguss.com/getting-started/dx-ax-contract/)',
     '- [Unified Hub Commands](https://keel.robertguss.com/tools/hub-commands/)',

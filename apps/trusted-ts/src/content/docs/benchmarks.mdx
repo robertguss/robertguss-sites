@@ -1,52 +1,99 @@
 ---
 title: Benchmarks & Verification Scorecard
-description: Measured latency, actor RSS density, ReDoS speedups, KV/Crypto/SSE throughput, dev watch-reload, coverage, and formal proof gates through v0.25.0.
+description: Gate B 10x rigor fuzz/simulation sweep, solo 2-hour c=64 endurance chaos soak, Phase 4 latencies, 5-category benchmark suite, and formal proof gates for Trusted TS v0.27.0.
 ---
 
 import BenchmarkBar from '@robertguss/shared/components/BenchmarkBar.astro';
 
-All benchmarks are measured against locked `--release` builds (`target/release/tts` and `target/release/tts-box`) on Linux `6.12.115` `x86_64` (AMD EPYC 9554P, 31 GiB RAM).
+All measurements below are grounded in `docs/benchmarks-and-verification.md` and `docs/security-audit-v1.0.md` for **Trusted TS `v0.27.0`** (Engine Contract v25 / Box Contract v32, Pre-1.0), built with `cargo build --release --locked` (`opt-level = 3`, `lto = "fat"`).
 
-## Verification Scorecard (`v0.25.0`)
+## Verification Scorecard (`v0.27.0`, Commit `b8f66d0`)
 
 | Gate | Measured Result |
-| --- | --- |
-| **External Conformance (`trusted-ts-checks`)** | **48 / 48 PASS** |
-| **Workspace Line Coverage (`cargo llvm-cov`)** | **91.83% lines** (gate `>= 90%`) |
-| **Core Architecture Budget (`cargo atlas`)** | **49,002 / 50,500 token-lines** (`1,498` headroom; `0` violations) |
-| **Verus Kernel Proofs** | **143 verified** (`0` errors) |
-| **Lean 4 Proofs** | **Verified (`0 sorryAx`)** |
-| **Kani Bounded Model Checking** | **18 / 18 harnesses verified** (`0` failures) |
-| **Protocol Modeling (`@tsmodel`)** | **6 / 6 specs passing** (`0` stale anchors) |
-| **Differential & Red-Team Fuzz Suite (`v0.23.0`)** | **5 / 5 passed (`1.19s`)** (`180` seeded RegExp/URI/Base64 turns, `0` divergences) |
+| :--- | :--- |
+| **Verus Kernel Proofs** | **149 verified** (`0` errors) |
+| **Lean 4 Proofs (`v4.36.0`)** | **Verified (`0 sorryAx`)** · `7` meta-theorems in `Verify.lean` |
+| **Kani Bounded Model Checking (`0.68.0`)** | **20 / 20 harnesses verified** (`0` failures) |
+| **Protocol Modeling (`@tsmodel`)** | **7 / 7 specs passing** (`471,988` states, `0` violations, `0` stale anchors) |
+| **Workspace Line Coverage (`cargo llvm-cov`)** | **`>= 90%` lines** (`--fail-under-lines 90`) |
+| **Architecture & Slop Gates** | `cargo atlas` **`0` violations** (`5` core crates, acyclic `9`-crate DAG) · `deslop-please: ok` |
+| **Contract & N-API Suites** | Full Engine v25 + Box v32 `contract/*.test.mjs` + `@trusted-ts/vm` (`packages/vm/test/vm.test.mjs`) on Linux & macOS |
 
-## Slice 24–25 Benchmarks (`v0.24.0`–`v0.25.0`)
+## Gate B `10×` Fuzz & Simulation Sweep (Stages 1–5)
 
-- **WHATWG HTTP SSE Streaming (`v0.25.0`, `100` events/stream):** Declarative actor `sse` achieves **`0.849 ms` first-byte `p50` (`54,167 events/s`)**; live sandboxed box `streamBox` relay achieves **`0.969 ms` first-byte `p50` (`55,750 events/s`)** under Landlock + seccomp `net: false`.
-- **Checked Watch-Reload (`tts-box dev`, `v0.25.0`):** Actor `.ts` checked reload in **`683.1 ms` `p50`** (`tts check` + atomic server swap preserving `--db` WAL state); Linux box `app/*.ts` fast-sync (`audit --offline` + staging + `.stamp`) in **`402.1 ms` `p50`** without re-running `npm ci`.
-- **`Caps.kv` &amp; `Caps.crypto` (`v0.24.0`):** In-memory `kv.put` at **`0.294 ms` `p50` (`2,761 req/s`)**; dual-secret `prevEnv` `hmacVerify` at **`0.275 ms` `p50`**; durable `synchronous = FULL` SQLite `wal_kv` `put` at **`8.262 ms` `p50`**.
+Executed on an isolated dedicated `exe.dev` VM (`8` vCPU `x86_64`, `15 GiB` RAM, Linux `7.0.0-1018-exe` with Landlock ABI 8 + seccomp-BPF, Node.js `v24.20.0`, Z3 `4.16.0`):
 
-## Actor Memory Density & Preemption Fairness
+| Stage | Cases / Seeds Executed | Elapsed | Findings |
+| :--- | ---: | ---: | :--- |
+| **`01-fuzz-parsers-10x`** | **40,000** hostile inputs across all **9** parser/protocol boundaries (`check`, `run`, `wire`, `manifest`, `eval`, `codemode`, `lsp`, `attest`, `framedIpc`) | 153.1 s | **0 panics** |
+| **`02-fuzz-vm-diff-10x`** | **5,000** actors (**36,538** turns, `0` skipped) across Node, `tts --fuel=100000`, and `tts --fuel=13` | 90.0 s | **0 mismatches, 0 panics** |
+| **`03-fuzz-taint-10x`** | **10,000** actors (`4,289` caught, `5,517` verified clean, `194` other prove fail) | 102.2 s | **0 soundness bypasses, 0 panics** |
+| **`04-fuzz-prove-inv-10x`** | **3,000** Z3-proved actors (`2,487` verified & held, `0` falsified, `513` unknown) | 434.0 s | **0 soundness bypasses, 0 panics** |
+| **`05-sim-campaign-10x`** | **60,000** seeds (`vm=20,000`, `host=5,000`, `native=7×5,000=35,000`; **1,998,589** native turns, **261,589** misfits rejected) | 2,184.1 s | **0 failures, 0 violations** |
 
-- **1,000 live stateful actors on 1 OS thread (`tts run`):** `8,444 KiB` total `VmRSS` (**`8.44 KiB / actor`** total, **`4.78 KiB / actor`** marginal over `3,664 KiB` baseline); `47.9 ms` to spawn all 1,000 actors; `34.5 ms` across 1,000 committed turns.
-- **Hostile-neighbour fairness (`--fuel=2000`):** An honest actor running beside concurrent infinite `spin` and allocation-`churn` actors achieves **`0.049 ms` `p50`**, `0.077 ms` `p95`, and **`0.159 ms` `p99`** latency.
+**Stages 1–5 Total:** **58,000** adversarial fuzz inputs + **60,000** deterministic simulation seeds (**1,998,589** native simulated turns) → **0** failures, **0** divergences, **0** soundness bypasses, **0** panics.
 
-## Evil-Regex ReDoS Comparison (`EVIL_RE = /^(a+)+$/`)
+## Gate B Solo 2-Hour `c=64` Endurance Chaos Soak (Stage 6)
+
+Executed solo immediately after Stages 1–5 (`soak-endurance.mjs --minutes=120 --concurrency=64 --seed=20261210`) exercising `--require-attest` Ed25519 boot/SIGHUP verification, zero-glue `bridge.json` Hono Fetch box, mixed `/codemode`, 128 KiB SHA-256 HTTPS uploads, SSE + mid-stream TCP RSTs, malformed TCP fuzz probes, and long-horizon `Caps.timer` compaction survival across 16 randomized `SIGKILL` crashes:
+
+| Metric | Gate B 120-Min `c=64` Solo Chaos Soak (`b8f66d0`) |
+| :--- | :--- |
+| **Duration / Concurrency** | **120 min (7,200 s)** · **64** concurrent HTTPS keep-alive workers + `/codemode` + SSE/RST + TCP fuzz |
+| **Honest HTTPS Requests Completed** | **1,506,455** (**209 avg RPS** under continuous chaos) |
+| **Unexpected Errors (outside chaos windows)** | **0** (`10,494` expected in-flight drops during chaos windows) |
+| **128 KiB Base64 HTTPS Uploads (SHA-256)** | **37,681** (**4.60 GiB** raw, `100%` digest match) |
+| **SSE Streams / Mid-Stream RSTs / TCP Fuzz** | **3,212** SSE completed + **3,196** mid-stream TCP RSTs + **2,183** malformed TCP probes survived |
+| **Live `/codemode` Traffic** | **17,419** total (**5,807** benign OK, **5,806** taint blocked at `fuelUsed === 0`, **5,806** throwing KV writes verified rolled back) |
+| **Chaos Events Executed & Verified** | **107 / 107** (**39×** `SIGHUP` TLS rotations under `--require-attest`, **29×** live box crash restarts, **23×** online `wal backup` + `wal verify`, **16×** `SIGKILL` WAL crash recoveries) |
+| **`Caps.timer` Compaction Survival** | Preserved across all 16 `SIGKILL`s & online compactions (`wal_timers` + `cps_state_json` at `snapSeq = 65`) |
+| **Host Open File Descriptors** | **84 → 84** (`max 136` transient during chaos — **0 FD leaks**) |
+| **`tts-box` Host RSS / Box Tree RSS** | Host **17.3 → 23.2 MiB** (`max 23.4 MiB`) · 2 Node boxes **145.3 → 158.6 MiB** (`max 166.9 MiB`) |
+| **WAL Size & Post-Shutdown `wal verify`** | **15.4 MiB** (`max 15,937 KiB`) · `ok: true`, `integrity: "ok"`, **`chain: "verified"`**, `37 / 37` snapshots, **`0`** errors |
+
+## Phase 4 Headline Latencies (`b8f66d0`)
+
+| Surface | Measured Result |
+| :--- | :--- |
+| **In-process native strict typechecker** | **`< 5 ms`** single-file benchmark (zero Node.js / `tsc`) |
+| **`@trusted-ts/vm` `evalTs` (compile + check + metered VM)** | Cold **`1.20 ms`** · warm (`500` runs) **`p50 = 0.048 ms`** / `p95 = 0.063 ms` / `p99 = 0.076 ms` (`223` fuel, `264 B` peak) |
+| **`@trusted-ts/vm` `__label` prompt-injection exfil matrix** | **`10 / 10` (100%)** blocked at **`fuelUsed === 0`**, `peakBytes === 0`, `0` tool calls (`p50 = 0.074 ms`) |
+| **`@trusted-ts/vm` `runCodeMode` cooperative async tools** | **`p50 = 0.109 ms`** / `p95 = 0.132 ms` (`200` runs) |
+| **`tts lsp` in-memory check + taint keystroke diagnostics** | `didOpen = 0.76 ms` · `didChange` **`p50 = 0.14 ms`** / `p95 = 0.27 ms` / `max = 0.52 ms` (`50` edits) |
+
+## Actor Memory Density, Preemption & ReDoS Immunity
+
+Measured on the 8-vCPU AMD EPYC 9554P baseline VM (Linux `6.12.115` `x86_64`, 31.3 GiB RAM):
+
+- **Actor density (`tts run`, `--cap=16384`):** **100** actors in `4.77 MiB` (`3.31 ms` spawn); **1,000** actors in `8.91 MiB` (`15.21 ms` spawn; `8.44 KiB` total / `4.78 KiB` marginal in the stateful actor benchmark); **5,000** actors in `28.50 MiB` (`5.84 KiB/actor`); **10,000** live isolated actors in **`52.07 MiB` (`5.33 KiB/actor`, `95.03 ms` spawn, `67,852 turns/s`)**.
+- **Hostile-neighbour fairness (`--fuel=2000`):** An honest actor running beside concurrent infinite `spin` and allocation-`churn` actors achieves **`0.049 ms` `p50`** and **`0.159 ms` `p99`** latency.
 
 <BenchmarkBar
-  title="Input: 'a'.repeat(N) + '!'"
+  title="Evil Regex ReDoS Check (/^(a+)+$/ on 'a'.repeat(N) + '!')"
   subtitle="PikeVM O(|pattern| * |input|) vs. V8 backtracking (ms)"
   entries={[
-    { label: 'tts run (N = 26)', value: 0.098, display: '0.098 ms', highlight: true, note: '30,194x faster' },
     { label: 'tts run (N = 28)', value: 0.157, display: '0.157 ms', highlight: true, note: '75,945x faster' },
-    { label: 'tts run (N = 40 / N = 100)', value: 0.150, display: '0.150 ms / 0.093 ms', highlight: true, note: 'O(N) vs > 13 hrs / 10^20 yrs in Node' },
-    { label: 'Node V8 (N = 26)', value: 2955.269, display: '2,955.269 ms' },
+    { label: 'tts run (N = 5,000)', value: 0.95, display: '0.950 ms', highlight: true, note: 'O(N) linear · V8 hangs exponentially' },
+    { label: 'Node V8 (N = 25)', value: 319.133, display: '319.133 ms' },
     { label: 'Node V8 (N = 28)', value: 11911.43, display: '11,911.430 ms' },
   ]}
 />
 
-## Host Edge, Live Reload & Durable Schedule Throughput (`tts-box serve`)
+## HTTP Edge, Sandbox-Tax Ladder, WAL & Prover Scaling
 
-- **Per-route `auth` & `rateLimit` overrides (`listen[].routes[]`):** `/webhooks` `hmac-sha256` at **`0.137 ms` `p50` (`5,561.6 req/s`)**; `/api` dual-secret `bearer` at **`0.104 ms` `p50` (`7,467.6 req/s`)**; `/public` `null` bypass at **`0.103 ms` `p50` (`8,231.9 req/s`)**; per-route `429` shedding at **`0.075 ms` `p50` (`9,837.4 req/s`)**.
-- **Atomic live `SIGHUP` reload:** TLS 1.3 + `allowCidrs` & `trustedProxies` swap in **`0.328 ms` `p50`** (`0` dropped connections); invalid-manifest/CIDR fail-closed rollback in **`0.128 ms` `p50`**.
-- **Durable `schedule[]` + SQLite WAL:** `everyMs: 50` cadence (`synchronous = FULL` + `compactEvery: 20`) at **`50.553 ms` `p50`**; `wal compact` **`20.375 ms` `p50`**; `wal verify` **`10.088 ms` `p50`**.
+| Tier | Architecture | c=1 RPS (p50) | c=16 RPS (p50) | c=64 RPS (p50 / p99) | Tree RSS |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| **Tier A** | Bare Node.js + Hono (unisolated) | 6,704 (0.10 ms) | 18,136 (0.73 ms) | 17,086 (2.40 / 33.51 ms) | 108.01 MiB |
+| **Tier B** | Pure `tts-box serve` + `tts` HTTP actor (no Node box) | **11,016** (0.08 ms) | **28,999** (0.45 ms) | **26,410** (1.91 / 8.82 ms) | **8.87 MiB** |
+| **Tier C** | `tts-box serve` → Landlock/seccomp Hono box (HTTP, no WAL) | 2,234 (0.26 ms) | 7,330 (1.75 ms) | 11,767 (4.43 / 13.99 ms) | 107.20 MiB |
+| **Tier D** | Full Prod: TLS 1.3 + SQLite WAL (`FULL`) + `Caps.kv`/`crypto` + Landlock Hono + `better-sqlite3` *(dedicated WAL writer at `c=64`)* | 246 (2.63 ms) | 206 (69.99 ms) | **296** (201.87 / 356.07 ms) *(up from 169 pre-3.4)* | 108.50 MiB |
+
+- **SSE streaming (`100` events/stream):** Declarative actor `sse` **`0.849 ms` first-byte `p50` (`54,167 events/s`)**; sandboxed box `streamBox` **`0.969 ms` first-byte `p50` (`55,750 events/s`)** under `net: false`.
+- **`tts-box dev` checked watch-reload:** Actor `.ts` edit **`683.1 ms` `p50`**; box `app/*.ts` fast-sync (zero `npm ci`) **`402.1 ms` `p50`**.
+- **O(1) WAL compaction & recovery (`snapshotEvery: 200`, `compactEvery: 500`):** From `1,000` to `15,000` committed turns, DB size stays flat at **~4.3–4.4 MiB** and cold-restart recovery stays flat at **`27.46 ms`** (`wal verify` `17.91 ms`, `replay` `14.40 ms`).
+- **Z3 proof cache (`--cache`):** Warm cache speedups range from **`2.3×` to `15.7×`** (`examples/ops-desk`: `5,726 ms` cold → **`366 ms`** warm).
+
+## Real-World Bugs Caught & Fixed by Rigor Campaigns
+
+- **Gate B (`#134`) — Pipelined async-answer mailbox deadlock in `tts-engine`:** Caught by the first `10×` `fuzz-vm-diff` run under pipelined input and `--fuel=13` preemption. Replaced the dual-queue heuristic with an arrival-ordered `VecDeque<Message>` tagged unconditionally with `is_answer`, verified across `5,000 / 5,000` actors (`36,538` turns, `0` diffs) and `100%` line coverage on `mailbox.rs`.
+- **Phase C (4 production soak defects fixed):** `> 64 KiB` HTTPS request hang in `rustls` read draining; metadata-only online WAL compaction cutting host RSS **`7.7×`** (`193 → 13–25 MiB`); bounded online-compaction quiescence cutting steady-state WAL **`40×`** (`248.7 → 6.23 MiB`) and lifting sustained soak throughput **`2.4×`** (`255 → 623 avg RPS`); and `limits.maxLine` schema parity across `tts sim` / `tts prove`.

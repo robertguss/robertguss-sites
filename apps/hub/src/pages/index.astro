@@ -6,7 +6,7 @@ import SponsorBanner from '@robertguss/shared/components/SponsorBanner.astro';
 import CopyCommand from '@robertguss/shared/components/CopyCommand.astro';
 import {
   flagshipProjects,
-  moEcosystemItems,
+  rainEcosystemItems,
   alsoBuiltItems,
 } from '@robertguss/shared/data/projects';
 import githubStats from '@robertguss/shared/data/github-stats.json';
@@ -22,17 +22,17 @@ const repoMap = githubStats.repos as Record<
 ---
 
 <BaseLayout
-  title="Robert Guss — Open Source Data Tools & Verifiable Runtimes"
-  description="Robert Guss builds single-binary Rust data tools, privacy-preserving data languages, and verifiable AI-native runtimes: Keel Data Stack, Dana, Mo, and Trusted TS."
+  title="Robert Guss — Open-Source Languages, Verified Systems & Data Tools"
+  description="Robert Guss builds AI-native programming languages, verified systems, and local-first Rust developer & data tools: Rain, Mo, Dana, Trusted TS, Keel, Recon, and CodeKnife."
   canonicalPath="/"
 >
   <section class="hero">
     <p class="eyebrow">@robertguss · Glenside, PA</p>
-    <h1>Single-binary Rust data tools &amp; verifiable AI-native runtimes.</h1>
+    <h1>AI-native languages, verified systems &amp; single-binary data tools.</h1>
     <p class="lead">
       I build open-source software designed for both humans (<strong>DX</strong>) and AI agents (<strong>AX</strong>):
-      the unified <strong>Keel Data Stack</strong> CLI, the <strong>Dana</strong> data language, the <strong>Mo</strong> programming
-      language &amp; ecosystem, <strong>Trusted TS</strong>, and <strong>Recon</strong>.
+      the <strong>Rain</strong> systems language, <strong>Mo</strong>, <strong>Dana</strong>, <strong>Trusted TS</strong>,
+      the unified <strong>Keel</strong> data CLI, <strong>Recon</strong>, and <strong>CodeKnife</strong>.
     </p>
     <div class="hero-actions">
       <a class="btn-solid" href="#projects">Explore Projects ↓</a>
@@ -57,15 +57,15 @@ const repoMap = githubStats.repos as Record<
       <div class="num-label">Unified Keel binary (18 engines)</div>
     </div>
     <div class="num-card">
-      <div class="num-val">6</div>
-      <div class="num-label">Flagship open-source ecosystems</div>
+      <div class="num-val">7</div>
+      <div class="num-label">Flagship open-source projects</div>
     </div>
   </section>
 
   <section id="projects" class="section">
     <div class="section-head">
       <h2>Flagship Projects</h2>
-      <p>Six focused systems sharing a commitment to zero-bloat single binaries, explicit capabilities, and verifiable behavior.</p>
+      <p>Seven focused systems sharing a commitment to zero-bloat single binaries, explicit capabilities, and verifiable behavior.</p>
     </div>
 
     <div class="flagship-grid">
@@ -110,11 +110,11 @@ const repoMap = githubStats.repos as Record<
 
   <section class="section">
     <div class="section-head">
-      <h2>Inside the Mo Ecosystem</h2>
-      <p>Full-stack web frameworks, embedded CoW storage, browser engines, and agent harnesses built directly in Mo.</p>
+      <h2>Built with Rain</h2>
+      <p>An AI-first 3D game engine, Redis server, PostgreSQL-wire SQL database, and distributed Raft KV built from scratch in pure Rain.</p>
     </div>
     <div class="eco-grid">
-      {moEcosystemItems.map((item) => (
+      {rainEcosystemItems.map((item) => (
         <article class="eco-card">
           <div class="eco-head">
             <h3>{item.name}</h3>
@@ -133,7 +133,7 @@ const repoMap = githubStats.repos as Record<
   <section class="section">
     <div class="section-head">
       <h2>Also Built</h2>
-      <p>Earlier themes, AI workflow toolkits, developer gates, and digital humanities tools.</p>
+      <p>Verified runtimes, AI agents &amp; skills, theology commons, games, and local-first apps.</p>
     </div>
     <div class="also-grid">
       {alsoBuiltItems.map((item) => {
@@ -401,7 +401,7 @@ const repoMap = githubStats.repos as Record<
   .eco-role {
     font-family: var(--rg-font-mono);
     font-size: 0.72rem;
-    color: var(--rg-mo);
+    color: var(--rg-rain);
   }
   .eco-card p {
     margin: 0;
@@ -420,7 +420,7 @@ const repoMap = githubStats.repos as Record<
     color: var(--rg-text);
   }
   .eco-links a:hover {
-    color: var(--rg-mo);
+    color: var(--rg-rain);
   }
   .also-grid {
     margin-top: 1.15rem;

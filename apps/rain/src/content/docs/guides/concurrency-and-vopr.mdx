@@ -1,0 +1,103 @@
+---
+title: Concurrency, Effects & VOPR
+description: Scoped Cowns, deadlock-free when/retry, structured scope/spawn over Evented epoll/kqueue fibers, lexical capabilities, and rain sim deterministic fault simulation.
+---
+
+Rain combines deadlock-free shared mutable state (`Cown` + `when`), uncolored structured concurrency (`scope` + `spawn` over M:N `Evented` fibers), and lexical capability effects so the **exact same application code** runs natively over OS sockets/files and inside `rain sim` deterministic chaos testing.
+
+## Scoped `Cown`s & Deadlock-Free `when` / `retry`
+
+Shared mutable state replaces raw mutexes with stack-framed `Cown(T)` cells constructed strictly via `with cown`:
+
+```rain
+with cown queue = try list_new(Int, 16) {
+    scope {
+        spawn [queue] {
+            when (inout queue) {
+                if list_len(read queue) == 0 {
+                    retry
+                }
+                _ = list_pop(inout queue)
+            }
+        }
+        spawn [queue] {
+            when (inout queue) {
+                _ = list_push(inout queue, 42)
+            }
+        }
+    }
+} close list_free(take queue)
+```
+
+- **Guaranteed lifetime & cleanup:** `with cown name = init { ... } [close fn(take name)]` is the sole `Cown(T)` constructor (`cown_new` is rejected with `R308`). Stack scoping statically prevents escaping handles (`R101`), and the optional `close` clause destroys linear payloads deterministically on exit.
+- **Canonical lock ordering:** Multi-cown `when (read a, inout b) { ... }` sorts cown addresses in canonical ascending order at runtime to eliminate ABBA lock-order deadlocks, paired with static checks rejecting nested `when` blocks, blocking I/O or closures inside `when` (`R606`), and aliasing same-type cowns (`R603`).
+- **Guard-Before-Mutate `retry` (`R607`):** A `when` block may inspect state and execute `retry` before mutating any `inout` cown, parking the fiber without busy-polling until another task commits a change to one of the watched cowns. `when ... or when ...` supports multi-branch selection.
+- **Synchronous `when` captures:** Outer `Free` values and `read`-borrowed `Owned`/region values may be read directly inside synchronous `when(...)` blocks (`R601` forbids outer mutation, non-`Free` moves, outer callbacks, and unlisted outer `Cown`s).
+
+## Structured `scope` / `spawn` & Uncolored `Evented` Fibers
+
+`scope { spawn [reads, take moved, var writes] { ... } }` enforces structured fork-join: every spawned child joins before the enclosing `scope` exits, and spawns can run inside `while` and `for` loops.
+
+- **Capture discipline:** Region-free `Free` values capture by copy at launch; borrowed captures must outlive the scope (`R101`); `take` moves `Owned`/`Linear` values into the child (which must consume linear captures before exit, `R201`); `var` captures require exclusive slot access and are rejected inside loops (`R604`).
+- **M:N `Evented` runtime (`handle Net with Evented`):** Backed by `epoll` on Linux and `kqueue` on macOS with zero `async`/`await` function coloring:
+  - Native worker pool (up to 64 CPUs) with a chunked fiber slab (up to 65,536 slots), `O(1)` FD-indexed watches, binary min-heap timers, targeted wakeups, and a unified `1,048,576` FD ceiling across TCP, UDP, Unix domain sockets, and reactor watches.
+  - 64 KiB bottom-guard-paged stacks (2 VMAs per fiber, 64-stack reuse cache) and zero `--release` allocation atomics.
+  - Async DNS offload across `dns_resolve`, `tcp_connect`, `tcp_listen_addr`, `udp_bind_addr`, and `udp_send_to_addr` so blocking `getaddrinfo` never stalls a worker OS thread.
+  - Synchronous filesystem and subprocess syscalls (`File`, `Dir`, `proc_run`, `stdio`) execute directly on the worker thread.
+
+## Lexical Effects & Capabilities
+
+Functions declare required effects after their return type:
+
+```rain
+fn serve_health(port: Int) -> Result(Unit, Int) with Net, Clock, Stdio {
+    ...
+}
+```
+
+| Effect | Native OS Handler(s) | Mock / Sim Handler | Covers |
+| --- | --- | --- | --- |
+| `Net` | `Blocking`, `Evented`, `Loopback` | `MockNet` | TCP (including `tcp_accept_for`), UDP, Unix domain sockets, DNS |
+| `Files` | `OsFiles` | `MockFiles` | Whole-file ops, streaming `File`, directories, `dir_temp`, CWE-22-safe `Dir` (`openat` + `O_NOFOLLOW`) |
+| `Clock` | `OsClock` | `MockClock` | Monotonic/wall ms, `clock_sleep_ms`, virtual `clock_tick` |
+| `Env` | `OsEnv` | `MockEnv` | Environment variables, CLI args, `process_id` (isolated from host env in `rain sim`) |
+| `Stdio` | `OsStdio` | `MockStdio` | `stdio_write*`, `stdio_write_err*`, `stdio_read_line` |
+| `Entropy` | `OsEntropy` | `MockEntropy` | `arc4random_buf`/`getrandom` natively; seeded SplitMix64 in VOPR |
+| `Process` | `OsProcess` | `MockProcess` | Direct `posix_spawnp` / `fork`+`execvp` (zero `/bin/sh`, closes extra FDs) |
+| `Signal` | `OsSignal` | `MockSignal` | `SIGHUP` (1), `SIGINT` (2), `SIGTERM` (15) via refcounted `SA_RESTART` self-pipe |
+| `Ffi` | `AuditedFfi` | *(verified manifest)* | SHA-256-pinned `extern fn ... with Ffi` C-ABI calls |
+| `Panic` | `isolate { ... }` | — | Explicit `panic(code)`, raw `/` and `%`, unproved checked arithmetic |
+
+Real OS handlers are restricted to the entry module for library functions (`R501`/`R502`). Library modules declare `with <Effect>`, install `Mock*` handlers, or use OS handlers inside inline `test "..."` blocks (excluded from `--mode obj`).
+
+## Deterministic VOPR Fault Simulation (`rain sim`)
+
+`rain sim` compiles the exact same Rain source into a single-token deterministic cooperative scheduler that injects faults across `net`, `files`, `clock`, `oom`, `sched`, and `crash` without modifying production logic:
+
+```bash
+rain sim --jobs 4 --seeds 100 --faults net,files,clock,oom,sched,crash --rate 15 --sanitize
+```
+
+### Tuning Ceilings & Shrinking Failures
+
+Large storage engines and multi-node Raft clusters can raise the deterministic event and virtual-file ceilings (defaults: `4,096` events, `65,536` bytes; configurable ranges: `--max-events` `64..262144`, `--max-file-bytes` `1024..16777216`) while retaining fail-loud `RAIN_SIM_EV_MAX` overflow detection (`rc=98`):
+
+```bash
+rain sim --jobs 4 --seeds 100 \
+  --max-events 32768 --max-file-bytes 1048576 \
+  --faults files,clock,oom,crash --rate 10 --sanitize
+```
+
+When a seed violates an invariant, re-run that exact seed with `--shrink` to delta-minimize the failing fault mask into a 1-minimal reproducer:
+
+```bash
+rain sim --seed 0x2a --faults net,files,clock,oom,sched,crash --rate 15 --shrink --sanitize
+```
+
+### Simulation Intrinsics & VOPR-Tolerant Tests
+
+Inline `test "..."` blocks run automatically under `rain sim` (`"mode": "test"`; files without tests run `main()`). Programs can inspect or drive deterministic simulation via:
+
+- `sim_is_active() -> Bool` — assert exact outputs natively while accepting injected `err(2)`/`err(10)`/`err(11)`/`err(12)` under VOPR
+- `sim_yield() -> Unit`, `sim_net_partition(port_a, port_b)`, `sim_net_heal()`, `sim_crash_recover()`, `sim_fault_fired(code: Int) -> Bool`
+- `clock_tick(delta_ms: Int)`, `sim_dns_register(host, ip)`, `entropy_mock_seed(seed)`, `signal_mock_raise(sig)`

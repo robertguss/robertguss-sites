@@ -95,7 +95,7 @@ export const keelHubCommands: KeelHubCommand[] = [
   },
 ];
 
-const CRATE_BASE = 'https://github.com/robertguss/keel-stack/tree/main';
+const CRATE_BASE = 'https://github.com/robertguss/keel/tree/main';
 
 export const keelTools: KeelTool[] = [
   {

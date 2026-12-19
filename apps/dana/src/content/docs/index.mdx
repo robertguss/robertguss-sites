@@ -1,9 +1,9 @@
 ---
 title: Dana
-description: An AI-first programming language for fast, private, database-native data work.
+description: Agents author regulated ETL. Humans control permissions, input schemas, and release approvals over one typed Core IR 2.1.
 template: splash
 hero:
-  tagline: An open-source, AI-first programming language for fast, private, database-native data work — Zero-Crate Rust compiler, vectorized columnar VM, SQLite/PostgreSQL pushdown, and compile-time PII/FERPA safety.
+  tagline: Agents author regulated ETL over zero-live-data MCP. Humans control permissions, input schemas, and release approvals. Dana treats source data as hostile and enforces confidentiality, integrity, and semantic grain on every output over Core IR 2.1.
   actions:
     - text: Install Dana
       link: /getting-started/installation/
@@ -11,8 +11,8 @@ hero:
     - text: View Benchmarks
       link: /benchmarks/
       variant: secondary
-    - text: Live HTML Report Demo
-      link: /guides/analytics-and-reports/#live-synthetic-telemetry-report-dana-run
+    - text: Architecture & Proofs
+      link: /reference/architecture-and-proofs/
       variant: secondary
     - text: Sponsor Dana
       link: https://robertguss.com/sponsors
@@ -25,22 +25,30 @@ import BenchmarkBar from '@robertguss/shared/components/BenchmarkBar.astro';
 
 <div class="rg-stat-row">
   <div class="rg-stat">
-    <div class="rg-stat-value">v0.7.3</div>
-    <div class="rg-stat-label">Pre-1.0 release (Zero-Crate Rust)</div>
+    <div class="rg-stat-value">0.12.2-beta</div>
+    <div class="rg-stat-label">Pre-1.0 release (100% <code>#![forbid(unsafe_code)]</code>)</div>
   </div>
   <div class="rg-stat">
-    <div class="rg-stat-value">3.35x</div>
-    <div class="rg-stat-label">Faster than Polars on SQLite + FERPA</div>
+    <div class="rg-stat-value">0.86s / 94 MiB</div>
+    <div class="rg-stat-label">250k regulated 4-sink ETL (#1 fastest, 2.3–3.4× less RAM)</div>
   </div>
   <div class="rg-stat">
-    <div class="rg-stat-value">16/16</div>
-    <div class="rg-stat-label">Blind 4-model AI learnability pass (0 leaks)</div>
+    <div class="rg-stat-value">104</div>
+    <div class="rg-stat-label">Audited Lean 4 Core IR 2.1 theorems (0 <code>sorry</code>)</div>
   </div>
   <div class="rg-stat">
-    <div class="rg-stat-value">Lean 4</div>
-    <div class="rg-stat-label">Formal soundness &amp; non-interference proofs</div>
+    <div class="rg-stat-value">24 / 24</div>
+    <div class="rg-stat-label">Live <code>dana mcp</code> pass rate (Claude, Codex &amp; Gemini)</div>
   </div>
 </div>
+
+## Why Dana v2
+
+When an AI agent writes Python or SQL directly against regulated data, three silent failures are routine: double-counting after a fan-out join, leaking regulated rows or metadata through previews and errors, and laundering untrusted text into formulas or queries. Dana separates authoring from authority:
+
+- **Zero-live-data agent authoring (`dana mcp`):** Agents inspect approved schemas, run static checks, inspect literal-masked plans, and execute synthetic offline tests over stdio MCP — never touching live files, databases, or secrets.
+- **Human-auditable review (`dana explain --show-constants`):** Humans review concrete predicates, filters, joins, grain proofs, release approvals, and `dana dry-run --allow-preview` diffs before granting host-owned `dana.policy` and `schema.lock` authority.
+- **Fail-closed host execution (`dana run`):** Regulated exports require explicit `--allow-export`, an owner-only `dana.ledger` WAL (`--resume`, `--idempotency-key`, cross-run `release_budget`), and bounded RAM (`--max-memory-mb`, default `512 MiB`, zero unencrypted disk spill).
 
 ## Install in Seconds
 
@@ -48,107 +56,98 @@ import BenchmarkBar from '@robertguss/shared/components/BenchmarkBar.astro';
   <TabItem label="Homebrew (macOS & Linux)">
     ```sh
     brew install robertguss/tap/dana
+    dana --version
     ```
   </TabItem>
-  <TabItem label="mise">
+  <TabItem label="From Source (Cargo)">
     ```sh
-    mise use -g github:robertguss/dana@latest
-    ```
-  </TabItem>
-  <TabItem label="Cargo (from GitHub tag)">
-    ```sh
-    cargo install --git https://github.com/robertguss/dana --tag v0.7.3
+    git clone https://github.com/robertguss/dana.git
+    cd dana
+    cargo install --path crates/dana-exec --locked
+    dana --version
     ```
   </TabItem>
 </Tabs>
 
-## A Taste of Dana
+## A Taste of Dana v2
 
-`ScholarshipReport` pushes filters and projections down into SQLite or PostgreSQL, enforces unique join keys with `join_one`, and compiles away `[pii]` / `[ferpa]` sensitivity tags only after `suppress_small_groups(min: 5, distinct_by: .id)` clears distinct-student thresholds:
+Dana files are declarative acyclic graphs with brace-delimited schemas, explicit keys, confidentiality tags (`[pii]`, `[ferpa]`), independent integrity marks (`untrusted`), grain-checked joins, deterministic complementary suppression, and inline synthetic tests:
 
 ```dana
-## Summarizes scholarship applicants by program without exposing student PII/FERPA.
-module ScholarshipReport
-
-schema Student
-  id: Int [pii]
-  email: Text [pii]
-  gpa: Decimal? [ferpa]
-  program: Text
-  enrolled_year: Int
-  active?: Bool
-end
-
-schema Application
+schema Student {
   student_id: Int [pii]
-  requested: Decimal where . > 0
-end
+  email: Text [pii, untrusted]
+  program: Text [ferpa, untrusted]
+  key(.student_id)
+}
 
-fn by_program(students: Table(Student), apps: Table(Application))
-  promise unique(.program)
-  promise all(.applicants >= 5)
+schema Enrollment {
+  enrollment_id: Int [ferpa]
+  student_id: Int [pii]
+  credits: Int [ferpa]
+  key(.enrollment_id)
+}
 
-  # Filter & select push down to SQLite / Postgres SQL; join_one fails loudly on duplicate keys;
-  # suppress_small_groups declassifies [pii]/[ferpa] once k >= 5 distinct students.
-  students
-    |> where(.enrolled_year == 2026 and .active?)
-    |> select(.id, .program, .gpa)
-    |> join_one(apps, on: left.id == right.student_id)
-    |> group_by(.program)
-    |> summarize(
-      applicants: count_distinct(.id),
-      avg_gpa: mean(.gpa),
-      total_requested: sum(.requested)
-    )
-    |> suppress_small_groups(min: 5, distinct_by: .id)
-    |> sort_desc(.total_requested)
-end
+source students = db(Seminary, "students") as Student
+source enrollments = db(Seminary, "enrollments") as Enrollment
+
+pipeline report = students
+  |> join_many(enrollments, on: .student_id)
+  |> group_by(.program)
+  |> summarize(headcount: count_distinct(.student_id), credits: sum(.credits))
+  |> suppress_small_groups(min: 5, distinct_by: .student_id)
+  |> window(order_by: [desc(.credits)], rank: rank())
+  |> sort(asc(.rank), asc(.program))
+
+sink enrollment = file("reports/enrollment.parquet", private: true, allows: [pii, ferpa]) from report
 ```
 
-## Benchmark Highlights vs. Python, Pandas & Polars (`v0.7.2`)
+## Verified Benchmark Highlights
 
-Every benchmark runs in a fresh child subprocess with cell-for-cell parity checks across CSV + UDF ETL, `500k × 50k` Parquet joins, SQLite pushdown with FERPA suppression, and Parquet + statistical HTML5 reporting:
+Measured on a fresh 2-vCPU AMD EPYC Linux VM (`7.8 GiB` RAM, cold subprocess medians, `os.wait4` `ru_maxrss`, 100% strict full-table output parity across engines; `dana 0.12.1-beta` vs. `duckdb 2.0.1`, `polars 2.2.0`, `pandas 3.1.2`, CPython `3.12.3`):
 
 <div class="rg-grid">
   <BenchmarkBar
-    title="W2: 500k x 50k Parquet Join + UDF + Agg"
-    subtitle="Median end-to-end subprocess latency (ms)"
+    title="Regulated 250k Messy .csv.gz -> 4-Sink ETL (Wall Time)"
+    subtitle="Quarantine + regex + complementary suppression + Zstd Parquet + formula-safe CSV + HMAC-SHA256 + atomic 0600 SQLite upsert"
     entries={[
-      { label: 'Dana v0.7.2 (Zstd Parquet + inlined UDF)', value: 152.8, display: '152.8 ms', highlight: true, note: '99.2 MiB RSS' },
-      { label: 'Polars 2.2.0', value: 280.2, display: '280.2 ms', note: '1.83x slower · 212.4 MiB' },
-      { label: 'Pandas 3.1.1', value: 522.0, display: '522.0 ms', note: '3.42x slower · 252.9 MiB' },
-      { label: 'Python stdlib (CSV mirror)', value: 992.3, display: '992.3 ms', note: '6.49x slower' },
+      { label: 'Dana 0.12.1-beta', value: 0.86, display: '0.86s', highlight: true, note: '#1 fastest · 94 MiB RSS' },
+      { label: 'Python + SQLite', value: 0.94, display: '0.94s', note: '212 MiB RSS' },
+      { label: 'Polars 2.2.0 + Python', value: 0.96, display: '0.96s', note: '214 MiB RSS' },
+      { label: 'DuckDB 2.0.1 + Python', value: 1.12, display: '1.12s', note: '323 MiB RSS' },
     ]}
   />
   <BenchmarkBar
-    title="W3: 250k SQLite Pushdown + FERPA Privacy"
-    subtitle="Median end-to-end subprocess latency (ms)"
+    title="Regulated 250k Messy .csv.gz -> 4-Sink ETL (Peak RSS)"
+    subtitle="Peak memory measured via os.wait4 ru_maxrss (MiB)"
     entries={[
-      { label: 'Dana v0.7.2 (SQLite pushdown + VM window)', value: 107.8, display: '107.8 ms', highlight: true, note: '22.2 MiB RSS' },
-      { label: 'Python stdlib (sqlite3)', value: 160.3, display: '160.3 ms', note: '1.49x slower' },
-      { label: 'Polars 2.2.0', value: 360.6, display: '360.6 ms', note: '3.35x slower · 98.5 MiB' },
-      { label: 'Pandas 3.1.1', value: 595.0, display: '595.0 ms', note: '5.52x slower · 153.0 MiB' },
+      { label: 'Dana 0.12.1-beta', value: 94, display: '94 MiB', highlight: true, note: '2.3–3.4× less RAM' },
+      { label: 'Python + SQLite', value: 212, display: '212 MiB', note: '2.26× higher' },
+      { label: 'Polars 2.2.0 + Python', value: 214, display: '214 MiB', note: '2.28× higher' },
+      { label: 'DuckDB 2.0.1 + Python', value: 323, display: '323 MiB', note: '3.44× higher' },
     ]}
   />
 </div>
+
+On 500k to 5M-row single-threaded streaming scans, Dana stays flat at **22 MiB (CSV)** and **23 MiB (Parquet)** across a 10× row increase. On raw unencumbered Parquet scans, 100k-group joins, and 250k partitioned windows, single-threaded Dana runs 2.5×–4.4× slower than DuckDB/Polars while keeping the lowest peak RSS — see the full [Benchmarks & Tradeoffs](/benchmarks/) page.
 
 ## Four Core Design Pillars
 
 <div class="rg-grid">
   <article class="rg-card">
-    <h3>Native PII &amp; FERPA Tracking</h3>
-    <p>Attach <code>[pii]</code>, <code>[ferpa]</code>, <code>[financial]</code>, or custom tags in schemas. Tags propagate automatically across expressions, filters, joins, and windows; unauthorized sinks fail at compile time.</p>
+    <h3>Zero-Live-Data MCP Authoring</h3>
+    <p><code>dana mcp</code> exposes exactly 6 read-only/synthetic stdio tools with isolated workers, literal-masked plans, and zero access to live paths, databases, or credentials.</p>
   </article>
   <article class="rg-card">
-    <h3>Unified SQL Pushdown</h3>
-    <p>CSV/TSV/JSONL, Zstd Parquet, Excel <code>.xlsx</code>, embedded SQLite, and native PostgreSQL v3.0 share one typed <code>|&gt;</code> pipeline verified against offline <code>schema.lock</code> snapshots.</p>
+    <h3>Confidentiality, Integrity &amp; Grain</h3>
+    <p>Product labels <code>(C, I)</code> track column, row-membership, order, and failure flows alongside static semantic grain proofs that reject fan-out double-counting at check time.</p>
   </article>
   <article class="rg-card">
-    <h3>Zero UDF Cliff</h3>
-    <p>2,048-row vectorized columnar VM written in Zero-Crate Rust with exact 128-bit <code>Decimal</code> math and pure Dana UDF bytecode inlining.</p>
+    <h3>Safe Zero-<code>unsafe</code> Core IR 2.1</h3>
+    <p>100% <code>#![forbid(unsafe_code)]</code> workspace, strictly zero-crate <code>dana-core</code>, <code>cargo-vet</code>-gated adapters in <code>dana-exec</code>, and a 288-byte Kulisch <code>Float</code> superaccumulator.</p>
   </article>
   <article class="rg-card">
-    <h3>Formally Verified Core</h3>
-    <p>0-conflict Bison IELR(1) grammar, Lean 4 type soundness &amp; non-interference proofs over Dana Core IR, and a 13-parser zero-crate fuzzer.</p>
+    <h3>104 Lean 4 Proofs &amp; <code>dana-vopr</code></h3>
+    <p>104 audited Lean 4 theorems over Core IR 2.1 plus deterministic VOPR simulation with 6-way fault injection and a 4,000-seed live PostgreSQL 16.16 soak with 0 failures.</p>
   </article>
 </div>
